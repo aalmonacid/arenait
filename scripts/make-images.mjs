@@ -11,7 +11,7 @@
  *   images/nosotros-{480,800,1200}.webp  cuadradas, para /nosotros
  *   favicon.ico                        48x48 (PNG dentro de ICO) desde favicon.svg
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import sharp from 'sharp';
 
 const SRC = 'scripts/img-src';
@@ -40,23 +40,5 @@ for (const width of [480, 800, 1200]) {
   console.log(`nosotros-${width}.webp`, `${(info.size / 1024).toFixed(0)} KB`);
 }
 
-// favicon.ico: un ICO puede contener un PNG tal cual (formato soportado por
-// todos los navegadores actuales).
-const png = await sharp(await readFile(`${OUT}/favicon.svg`), { density: 384 })
-  .resize(48, 48)
-  .png()
-  .toBuffer();
-const header = Buffer.alloc(22);
-header.writeUInt16LE(0, 0); // reservado
-header.writeUInt16LE(1, 2); // tipo: icono
-header.writeUInt16LE(1, 4); // una imagen
-header.writeUInt8(48, 6); // ancho
-header.writeUInt8(48, 7); // alto
-header.writeUInt8(0, 8); // sin paleta
-header.writeUInt8(0, 9);
-header.writeUInt16LE(1, 10); // planos
-header.writeUInt16LE(32, 12); // bits por píxel
-header.writeUInt32LE(png.length, 14); // tamaño de los datos
-header.writeUInt32LE(22, 18); // desplazamiento de los datos
-await writeFile(`${OUT}/favicon.ico`, Buffer.concat([header, png]));
-console.log('favicon.ico', `${(png.length / 1024).toFixed(1)} KB`);
+// favicon.ico, icon-192.png y apple-touch-icon.png salen del logo oficial («IT» y puntos
+// del Tablero de Marca) y ya no se generan aquí.

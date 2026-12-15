@@ -51,7 +51,7 @@ const organization = organizationSchema({
   name: siteName,
   url: siteOrigin,
   description: settings.defaultDescription,
-  logo: absoluteUrl(siteOrigin, '/apple-touch-icon.png'),
+  logo: absoluteUrl(siteOrigin, '/images/logo-arena-it.png'),
   foundingDate: '2013',
 });
 
@@ -115,7 +115,7 @@ const isActive = (href: string) => canonicalPath === href || canonicalPath.start
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={absoluteOgImage} />
 
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="48x48" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
