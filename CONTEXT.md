@@ -141,3 +141,9 @@ _(Actualizado 2026-08-24 tras el pivote de posicionamiento — ver §1.)_
 - **Republicación al editar contenido**: webhook de Sanity → enlace de implementación (Deploy Hook) de Cloudflare Workers Builds, configurado sobre `main` (ver `PLAN-PRODUCCION.md`).
 - Ver `AGENTS.md` para reglas de diseño que debe seguir cualquier agente que edite este repo.
 - Ver `BACKLOG.md` para el plan de trabajo priorizado (reescrito el 2026-08-24 para reflejar el estado real de §4).
+
+## Nota 15/12/2026 — Logo e íconos como imagen
+
+- El logo del encabezado y del pie es ahora una imagen PNG con transparencia (`public/images/logo-arena-it.png` para fondo claro y `logo-arena-it-blanco.png` para fondo oscuro), extraída del vector del `Tablero de Marca ArenaIT.pdf`. `src/components/Logo.astro` conserva sus props y renderiza `<img>` con ancho/alto explícitos.
+- Favicon: `favicon.ico`, `icon-192.png` y `apple-touch-icon.png` usan «IT» y los puntos sobre azul noche. Se eliminó `favicon.svg`. El logo de Organization (JSON-LD) apunta a `logo-arena-it.png`.
+- Ya no aplica la nota de contraste del «IT» naranja del pie: el logotipo está exento de los criterios de contraste de texto de WCAG, y el «IT» turquesa del tablero sobre `secondary` es de menor contraste que el anterior (decisión de marca del cliente).

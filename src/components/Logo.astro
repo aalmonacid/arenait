@@ -2,7 +2,7 @@
 interface Props {
   /** Fondo sobre el que se coloca: 'light' para fondos claros, 'dark' para fondos oscuros/navy. */
   variant?: 'light' | 'dark';
-  /** Tamaño del wordmark: 'header' (más grande) o 'footer' (más pequeño). */
+  /** Tamaño: 'header' (más grande) o 'footer' (más pequeño). */
   size?: 'header' | 'footer';
   /** Si el logo debe ser un link a inicio (header) o solo la marca (footer). */
   link?: boolean;
@@ -11,50 +11,30 @@ interface Props {
 
 const { variant = 'light', size = 'header', link = true, class: className = '' } = Astro.props;
 
-const arenaColor = variant === 'dark' ? 'text-white' : 'text-neutral-900';
-// Bugfix (auditoría 2026-09-04, Épica J/K): en variant="dark" (footer, bg-secondary
-// #294E6C) "IT" heredaba 'text-primary' (#0075C9) sin condicionar por variant —
-// contraste real ~1.82:1, falla incluso AA (4.5:1). #0075C9 solo funciona sobre
-// fondos claros (variant="light", donde sigue en uso). Para dark se evaluaron los
-// dos únicos candidatos de marca que tiene sentido usar aquí (no se introduce color
-// nuevo): accent #FEA621 ~4.46:1 vs interactive #0446F1 ~1.31:1 (interactive es
-// prácticamente ilegible, ambos son azules oscuros). Ninguno alcanza el 7:1 AAA de
-// texto normal, pero "IT" en el footer es texto grande y en negrita (text-2xl +
-// font-extrabold ⇒ ≥24px bold, categoría "large text" de WCAG), cuyo umbral AAA es
-// 4.5:1 — accent queda a ~0.045 de ese umbral, muy por encima del AA de texto grande
-// (3:1) y muy lejos de la falla actual. Se documenta como mejora real y honesta, no
-// como cumplimiento estricto de AAA — ver resumen de la sesión para el cálculo
-// completo de luminancia relativa.
-const itColor = variant === 'dark' ? 'text-accent' : 'text-primary';
-const textSize = size === 'header' ? 'text-3xl' : 'text-2xl';
-const dotsWidth = size === 'header' ? 34 : 28;
-const dotsHeight = size === 'header' ? 8 : 7;
+// El logo es una imagen (PNG con transparencia) tomada del Tablero de Marca de Arena IT:
+// la variante «light» lleva ARENA en negro e «IT» en azul noche (#294E6C) para fondos
+// claros; la «dark» lleva ARENA en blanco e «IT» en turquesa para fondos oscuros.
+// Los atributos width/height reservan el espacio antes de cargar (sin salto de diseño).
+const src = variant === 'dark' ? '/images/logo-arena-it-blanco.png' : '/images/logo-arena-it.png';
+const height = size === 'header' ? 40 : 32;
+const width = Math.round((height * 900) / 195);
+const heightClass = size === 'header' ? 'h-10' : 'h-8';
 
 const Tag = link ? 'a' : 'div';
 ---
 
 <Tag
   href={link ? '/' : undefined}
-  class={`inline-flex items-end gap-[0.15em] font-heading font-extrabold uppercase tracking-tight leading-none ${textSize} ${className}`}
+  aria-label={link ? 'Arena IT — Inicio' : undefined}
+  class={`inline-flex items-center ${className}`}
 >
-  <span class={arenaColor}>Arena</span>
-  <span class="relative inline-block">
-    <svg
-      class="absolute left-1/2 -top-[0.55em] -translate-x-1/2"
-      width={dotsWidth}
-      height={dotsHeight}
-      viewBox="0 0 34 8"
-      fill="none"
-      aria-hidden="true"
-    >
-      <circle cx="2" cy="4" r="0.9" fill="#0075C9"></circle>
-      <circle cx="7" cy="4" r="0.9" fill="#0075C9"></circle>
-      <circle cx="12" cy="4" r="1.8" fill="#0075C9"></circle>
-      <circle cx="17" cy="4" r="2.6" fill="#FEA621"></circle>
-      <circle cx="22" cy="4" r="1.8" fill="#0075C9"></circle>
-      <circle cx="27" cy="4" r="0.9" fill="#0075C9"></circle>
-      <circle cx="32" cy="4" r="0.9" fill="#0075C9"></circle>
-    </svg>
-    <span class={itColor}>IT</span>
-  </span>
+  <img
+    src={src}
+    width={width}
+    height={height}
+    alt={link ? '' : 'Arena IT'}
+    class={`${heightClass} w-auto max-w-none`}
+    decoding="async"
+    fetchpriority={size === 'header' ? 'high' : undefined}
+  />
 </Tag>
