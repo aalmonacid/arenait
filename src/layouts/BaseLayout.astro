@@ -31,6 +31,8 @@ const {
 } = Astro.props;
 
 const allowIndexing = import.meta.env.PUBLIC_ALLOW_INDEXING === 'true' && !noindex;
+// Cloudflare Web Analytics: solo si la compilación trae el token (producción).
+const analyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
 
 const absoluteOgImage = new URL(ogImage, Astro.site).toString();
 // Ruta canónica sin barra final ni «.html» (el build genera archivos como contacto.html).
@@ -286,5 +288,17 @@ const isActive = (href: string) => canonicalPath === href || canonicalPath.start
     <WhatsAppButton />
 
     <script type="module" src="/scripts/mobile-menu.js" is:inline></script>
+    {
+      analyticsToken && (
+        // Medición sin cookies ni localStorage (Cloudflare Web Analytics). Es un script
+        // externo con atributos de datos, sin código en línea: cumple la CSP
+        // (script-src y connect-src permiten solo los dominios de Cloudflare Insights).
+        <script
+          defer
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon={JSON.stringify({ token: analyticsToken })}
+        />
+      )
+    }
   </body>
 </html>

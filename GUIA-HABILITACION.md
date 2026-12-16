@@ -161,4 +161,4 @@ El plan gratuito permite una sola regla y ventanas cortas; verifica los límites
 2. Cloudflare: definir `PUBLIC_SITE_URL` y `PUBLIC_ALLOW_INDEXING=true` como variables de **compilación** y volver a desplegar.
 3. Sanity: agregar el dominio definitivo a CORS origins.
 4. Registrar el sitio en Google Search Console y enviar el mapa del sitio.
-5. Cloudflare: activar **Web Analytics** del sitio (requiere permitir su script en la CSP de `public/_headers`; hoy no hay analítica activa).
+5. Cloudflare: activar **Web Analytics** del sitio (configuración manual): copiar el token y cargarlo como variable de compilación `PUBLIC_CF_ANALYTICS_TOKEN` solo en el Worker de producción. La CSP ya permite el script. Publicar antes la política v1.3 (ver `PLAN-SALIDA-PRODUCCION.md`, sección 7).

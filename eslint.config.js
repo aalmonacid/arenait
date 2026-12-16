@@ -5,7 +5,7 @@ import globals from 'globals';
 
 export default tseslint.config(
   {
-    ignores: ['dist/**', '.astro/**', '.vercel/**', 'node_modules/**'],
+    ignores: ['dist/**', '.astro/**', 'node_modules/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

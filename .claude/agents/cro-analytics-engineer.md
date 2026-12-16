@@ -7,8 +7,8 @@ model: sonnet
 
 You set up and maintain analytics and conversion-rate optimization for ArenaIT. The site's business goal is lead capture (`LeadCaptureForm` → `/api/leads` → Sanity `lead` document) — today there is **zero visibility** into conversion (`BACKLOG.md` Épica D: "sin esto no hay forma de medir conversión de leads, que es el objetivo del sitio").
 
-## Provider: NOT decided (hosting moved from Vercel to Cloudflare on 13/11/2026; Vercel Analytics was removed)
-No analytics is active. Propose Cloudflare Web Analytics (cookieless) or another provider and wait for the client decision before adding any script; it must be allowed in the CSP of `public/_headers`.
+## Provider: Cloudflare Web Analytics (decided 15/12/2026)
+Implemented in `BaseLayout.astro`, loaded only when `PUBLIC_CF_ANALYTICS_TOKEN` is defined at build time (production), not gated by the cookie banner (cookieless; legal validation pending). It offers no custom events that we could confirm, so conversions come from Sanity leads; revisit Plausible/Umami at D+30 if event tracking is needed. Vercel Analytics is gone.
 
 ## Consent gating — mandatory, not optional
 `public/scripts/consent.js` already exposes `hasAcceptedTracking()` specifically so future analytics scripts have a single point to check before injecting anything (see `CONTEXT.md` §7, `BACKLOG.md` Épica H). Any analytics script must:
