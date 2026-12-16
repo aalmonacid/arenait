@@ -246,6 +246,8 @@ Registrar hora de inicio y de cada paso en la bitácora (sección 15).
 - [ ] **D+7:** línea base de métricas; reportes DMARC; segunda prueba de correo (DKIM propio en PASS); retirar el sitio anterior de `www` si el cliente confirma.
 - [ ] **D+14:** si los reportes DMARC salen limpios, subir DMARC a `quarantine`. Revisar cobertura de indexación y consultas.
 - [ ] **D+30:** informe de resultados (visitas, conversión, consultas), revisión de Lighthouse/axe, `npm audit`, vencimientos (dominio, certificados, planes), y decisión sobre experimentos de conversión y casos autorizados nuevos.
+- [ ] **D+30 (Sanity):** evaluar la actualización de `sanity` 6.24.0 → 7.1.0 (salto de versión mayor). Se prueba primero en la rama `desarrollo` contra el dataset `development`: `npm run lint`, `npm run check`, pruebas unitarias, build y `verify-live --dataset=development`. Solo se lleva a `main` si todo pasa. No se hace antes de la salida.
+- [ ] **D+30 (Vercel residual):** el origen CORS administrado `https://arenait.vercel.app` (Sanity → API → CORS) pertenece a un Studio desplegado; revisar en Sanity → Studios y retirarlo si ya no se usa.
 - [ ] **Recurrente:** `npm audit` mensual; revisión de contenido trimestral; actualización de dependencias; prueba del formulario mensual.
 
 ## 13. Entrega, operación y propiedad
