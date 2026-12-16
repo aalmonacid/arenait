@@ -56,7 +56,7 @@ const force = args.has('--force');
 const deleteLegacy = args.has('--delete-legacy');
 
 const projectId = process.env.SANITY_PROJECT_ID || 'xbayv7k2';
-const dataset = process.env.SANITY_DATASET || 'production';
+const dataset = process.env.PUBLIC_SANITY_DATASET || process.env.SANITY_DATASET || 'production';
 const token = process.env.SANITY_API_WRITE_TOKEN;
 
 const PENDING_FILE = new URL('./seed/private/pending-projects.json', import.meta.url);

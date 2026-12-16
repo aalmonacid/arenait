@@ -2,7 +2,7 @@
 /**
  * Verificación de solo lectura de un despliegue en vivo.
  *
- *   node scripts/verify-live.mjs [urlBase] [--prod]
+ *   node scripts/verify-live.mjs [urlBase] [--prod] [--dataset=nombre]
  *
  * Sin --prod (por defecto https://dev.arenait.co) los hallazgos propios de
  * dev (noindex, sitemap/canonical con otro dominio, contenido viejo en Sanity)
@@ -13,7 +13,10 @@
  */
 import { pathToFileURL } from 'node:url';
 
-export const SANITY_QUERY_URL = 'https://xbayv7k2.api.sanity.io/v2024-01-01/data/query/production';
+/** URL de consulta pública de un dataset de Sanity (por defecto `production`). */
+export const sanityQueryUrl = (dataset = 'production') =>
+  `https://xbayv7k2.api.sanity.io/v2024-01-01/data/query/${dataset}`;
+export const SANITY_QUERY_URL = sanityQueryUrl();
 export const EXPECTED_CANONICAL_ORIGIN = 'https://arenait.co';
 export const SANITY_TYPES = [
   'service',
@@ -195,8 +198,8 @@ async function text(base, path) {
   return { res, body: await res.text() };
 }
 
-async function sanity(query) {
-  const res = await fetch(`${SANITY_QUERY_URL}?query=${encodeURIComponent(query)}`);
+async function sanity(query, dataset = 'production') {
+  const res = await fetch(`${sanityQueryUrl(dataset)}?query=${encodeURIComponent(query)}`);
   if (!res.ok) throw new Error(`Sanity respondió ${res.status}`);
   return (await res.json()).result;
 }
@@ -204,9 +207,13 @@ async function sanity(query) {
 async function main() {
   const args = process.argv.slice(2);
   const prod = args.includes('--prod');
+  const dsArg = args.find((a) => a.startsWith('--dataset='));
+  const dataset = dsArg ? dsArg.slice('--dataset='.length) : 'production';
   const base = (args.find((a) => !a.startsWith('--')) ?? 'https://dev.arenait.co').replace(/\/$/, '');
   const r = createReporter(prod);
-  console.log(`Verificando ${base} (${prod ? 'PRODUCCIÓN' : 'dev: hallazgos propios de dev salen como ⚠'})`);
+  console.log(
+    `Verificando ${base} (${prod ? 'PRODUCCIÓN' : 'dev: hallazgos propios de dev salen como ⚠'}) · dataset ${dataset}`,
+  );
 
   // 1) Rutas
   r.section('1. Rutas');
@@ -371,6 +378,7 @@ async function main() {
   try {
     const counts = await sanity(
       `{${SANITY_TYPES.map((t) => `"${t}": count(*[_type=="${t}" && !(_id in path("drafts.**"))])`).join(', ')}}`,
+      dataset,
     );
     r.info(`Conteos (publicados): ${SANITY_TYPES.map((t) => `${t}=${counts[t]}`).join(', ')}`);
     r.check(
@@ -379,10 +387,11 @@ async function main() {
       `service = ${counts.service} (se esperaban ${EXPECTED_SERVICE_COUNT}; contenido viejo en Sanity)`,
       { devExpected: true },
     );
-    const leads = await sanity('count(*[_type=="lead"])');
+    const leads = await sanity('count(*[_type=="lead"])', dataset);
     r.check(leads === 0, 'PRIVACIDAD: count(lead) anónimo = 0', `CRÍTICO: leads visibles sin token (count = ${leads})`);
     const pend = await sanity(
       '*[_type=="project" && authorization=="pendiente" && !(_id in path("drafts.**"))]{title}',
+      dataset,
     );
     r.check(
       !pend.length,

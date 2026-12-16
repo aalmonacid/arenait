@@ -1,5 +1,6 @@
 import { createClient } from '@sanity/client';
 import { SANITY_API_WRITE_TOKEN } from 'astro:env/server';
+import { SANITY_DATASET, SANITY_PROJECT_ID } from './sanityEnv';
 
 /**
  * Cliente de Sanity con permisos de escritura. Solo debe usarse desde código
@@ -9,8 +10,8 @@ import { SANITY_API_WRITE_TOKEN } from 'astro:env/server';
  */
 export function getSanityWriteClient() {
   return createClient({
-    projectId: 'xbayv7k2',
-    dataset: 'production',
+    projectId: SANITY_PROJECT_ID,
+    dataset: SANITY_DATASET,
     apiVersion: '2024-01-01',
     token: SANITY_API_WRITE_TOKEN,
     useCdn: false,
