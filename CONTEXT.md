@@ -142,6 +142,15 @@ _(Actualizado 2026-08-24 tras el pivote de posicionamiento — ver §1.)_
 - Ver `AGENTS.md` para reglas de diseño que debe seguir cualquier agente que edite este repo.
 - Ver `BACKLOG.md` para el plan de trabajo priorizado (reescrito el 2026-08-24 para reflejar el estado real de §4).
 
+## Nota 16/12/2026 — Entornos separados
+
+- El dataset de Sanity sale de `PUBLIC_SANITY_DATASET` (variable de compilación; sin definir = `production`) a través de `src/lib/sanityEnv.ts`, que usan `astro.config.mjs`, `sanityWriteClient.ts` y `sanity.config.ts`. Producción (`arenait`, rama `main`) usa `production`; el Worker de pruebas (`arenait-dev`, rama `desarrollo`) usará `development`. En entornos no productivos el aviso al dueño lleva `[DEV]`. `verify-live.mjs` acepta `--dataset=<nombre>`. El CI corre en `main` y `desarrollo`. Plan y pasos: `PLAN-SALIDA-PRODUCCION.md`, sección 6.4.
+
+## Nota 15/12/2026 — Analítica de Cloudflare y limpieza de Vercel
+
+- `BaseLayout.astro` carga el beacon de Cloudflare Web Analytics solo si la compilación define `PUBLIC_CF_ANALYTICS_TOKEN` (producción); CSP ampliada con `static.cloudflareinsights.com` (script) y `cloudflareinsights.com` (connect). Sin token no se carga nada y el banner conserva su texto. Con token, el banner es informativo («Entendido»). Activar exige publicar antes la política v1.3 (ver `PLAN-SALIDA-PRODUCCION.md`, sección 7).
+- Se eliminó lo que quedaba de Vercel: carpeta local `.vercel/`, sus entradas en `.gitignore`, `.prettierignore` y `eslint.config.js`, y las llamadas inertes a `window.arenaitAnalytics` en `lead-form.js` y `whitepaper-gate.js`. El `overrides` de `@vercel/frameworks` en `package.json` se conserva: es una dependencia del CLI de Sanity, no un uso de Vercel. `public/scripts/analytics.js` ya no existe (las menciones en notas anteriores son históricas).
+
 ## Nota 15/12/2026 — Logo e íconos como imagen
 
 - El logo del encabezado y del pie es ahora una imagen PNG con transparencia (`public/images/logo-arena-it.png` para fondo claro y `logo-arena-it-blanco.png` para fondo oscuro), extraída del vector del `Tablero de Marca ArenaIT.pdf`. `src/components/Logo.astro` conserva sus props y renderiza `<img>` con ancho/alto explícitos.

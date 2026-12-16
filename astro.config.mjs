@@ -32,7 +32,8 @@ export default defineConfig({
   integrations: [
     sanity({
       projectId: 'xbayv7k2',
-      dataset: 'production',
+      // Cada Worker se compila con su dataset (PUBLIC_SANITY_DATASET); ver src/lib/sanityEnv.ts.
+      dataset: process.env.PUBLIC_SANITY_DATASET || 'production',
       useCdn: false, // Recomendado para obtener los datos más recientes en operaciones críticas
       apiVersion: '2024-01-01',
       studioUrl: '/admin',

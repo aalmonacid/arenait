@@ -14,6 +14,11 @@
  */
 import type { Lead } from './leadValidation';
 import { interestModelLabel, serviceLabel } from './leadOptions';
+import { IS_PRODUCTION_DATASET } from './sanityEnv';
+
+// En el entorno de pruebas (dataset distinto de `production`) el aviso al dueño lleva [DEV]
+// para no confundirlo con un contacto real.
+const ENV_TAG = IS_PRODUCTION_DATASET ? '' : '[DEV] ';
 
 export interface MailConfig {
   apiKey?: string;
@@ -74,7 +79,7 @@ export function buildOwnerEmail(lead: Lead, to: string, studioUrl: string): Outg
   const who = lead.company || lead.fullName;
   return {
     to,
-    subject: oneLine(`Nuevo contacto en Arena IT: ${who}`),
+    subject: oneLine(`${ENV_TAG}Nuevo contacto en Arena IT: ${who}`),
     replyTo: lead.corporateEmail,
     text: [
       'Recibiste un nuevo contacto desde el formulario de arenait.co.',

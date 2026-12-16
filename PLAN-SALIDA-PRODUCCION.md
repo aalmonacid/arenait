@@ -1,0 +1,305 @@
+# Plan maestro de salida a producción — Arena IT
+
+> Creado el 15/12/2026. Es la lista única y completa para llevar `arenait.co` a producción y empezar a medir. Consolida y amplía `PLAN-PRODUCCION.md` (estado técnico), `GUIA-HABILITACION.md` (paso a paso de Cloudflare) y `BACKLOG.md`. No contiene secretos: los valores se cargan solo en Cloudflare, Sanity y Resend.
+>
+> **Cómo usarlo:** cada ítem tiene responsable (**A** = Antonio, **C** = cliente, **CL** = Claude, **J** = revisión jurídica) y una casilla. Una fase no se da por cerrada hasta que todos sus ítems estén marcados o tengan una excepción escrita. Lo que no está verificado en este documento aparece como «por confirmar»: no se asume.
+
+## 0. Resumen ejecutivo
+
+- **Meta:** sitio en `https://arenait.co`, indexable, con formulario operativo (leads al correo del cliente), analítica activa con consentimiento y `www`/`dev` redirigidos.
+- **Estado al 15/12/2026:** código, pruebas (161 unitarias, 23 e2e), CI, contenido en Sanity, secretos, WAF, webhook, SPF/DMARC y prueba de correo listos en `dev.arenait.co`. Logo e íconos nuevos desplegados (commit `3e40669`). El cliente indicó estar listo para salir.
+- **Lo que realmente bloquea:** decisiones y aprobaciones del cliente (sección 2), revisión jurídica de la política v1.2, destino de los leads, proveedor de analítica y un inventario del sitio actual de `www` para no perder URLs.
+- **Riesgo principal a vigilar:** hoy un solo Worker (`arenait`) sirve `dev.arenait.co`. Como `dev` se conserva para pruebas sin indexar (DEC-5), hay que crear un segundo Worker de pruebas antes de activar la indexación de producción (ítem D-14).
+- **Ventana sugerida:** martes a jueves por la mañana (hora de Bogotá), nunca viernes ni víspera de festivo. Fecha: **por acordar con el cliente**.
+
+## 1. Criterios de Go / No-Go
+
+**Go** solo si todo lo siguiente es verdadero:
+
+1. Aprobación escrita del cliente (correo) de: diseño, contenido, portafolio PDF, logo y dominio canónico.
+2. Política de datos v1.2 revisada por J y con el alias `datos@arenait.co` entregando a una persona real.
+3. `MAIL_TO_OWNER` apunta a una cuenta del cliente y la prueba real del formulario llegó a esa cuenta.
+4. `npm run lint`, `npm run check`, `npm run test:unit`, `npm run test:e2e` y `npm run build` en verde sobre el commit a desplegar, y CI de GitHub verde.
+5. `npm run verify:live -- https://dev.arenait.co` sin ✘ (línea base) en D-1.
+6. Inventario de URLs del sitio actual de `www` completo y mapeado a 301 (o decisión escrita de no mapear).
+7. Respaldo del dataset de Sanity y registros DNS anotados.
+8. Decisión de analítica tomada y su implementación probada (o decisión escrita de salir sin analítica y activarla en una segunda etapa).
+
+**No-Go** (se aplaza) si falla cualquiera de 1–7, o si queda un hallazgo crítico/alto abierto de seguridad o accesibilidad.
+
+## 2. Decisiones abiertas (cerrarlas primero)
+
+| # | Decisión | Responsable | Recomendación / valor por defecto | Estado |
+|---|---|---|---|---|
+| DEC-1 | Dominio canónico: `arenait.co` (apex) o `www.arenait.co` | C | Apex. El código ya usa `https://arenait.co` por defecto | [x] |
+| DEC-2 | Cuenta de correo que recibe los leads (`MAIL_TO_OWNER`) y quién responde | C | Cuenta nominal o buzón compartido del cliente, no un alias sin dueño | [x] |
+| DEC-3 | Proveedor de analítica y qué eventos medir | C + A | Ver sección 7; el proveedor define si el banner de cookies cambia | [x] |
+| DEC-4 | Aprobación del logo nuevo (PNG del Tablero de Marca) y del «IT» turquesa sobre el pie azul | C | Mostrar dev; si el cliente tiene SVG definitivo, reemplazar | [x] |
+| DEC-5 | Qué pasa con `dev.arenait.co` tras el lanzamiento | A | Redirigir con 301 a producción (mantener solo si se crea otro Worker para pruebas) | [x] |
+| DEC-6 | Qué pasa con el sitio actual de `www` | A + C | Mantenerlo hasta confirmar el lanzamiento y luego retirarlo; `www` → apex con 301 | [x] |
+| DEC-7 | Casos de clientes pendientes (5 borradores) | C | Salen sin ellos; se publican uno a uno con autorización escrita | [x] |
+| DEC-8 | Soportes de las afirmaciones de Bizagi y SLA | C | Mantener solo las permitidas por `AGENTS.md`: «desde 2013», «profesionales certificados en Bizagi», SLA sin cifras | [x] |
+| DEC-9 | Dataset de Sanity: público o privado con token de lectura | A | Mantener público si los leads usan ID privado y `verify:live` da 0 leads públicos; privado si el cliente lo exige | [x] |
+| DEC-10 | Titularidad de las cuentas (Cloudflare, GitHub, Sanity, Resend, registrador) | C + A | Ver sección 13: definir quién es dueño y fecha de traspaso | [x] |
+| DEC-11 | Idioma: solo español en el lanzamiento | C | Sí; inglés queda fuera de alcance | [x] |
+
+
+### Decisiones registradas el 15/12/2026 (Antonio, a nombre del cliente)
+
+| # | Decisión tomada | Consecuencia técnica |
+|---|---|---|
+| DEC-1 | Dominio canónico: apex `https://arenait.co` | `www` → apex con 301; `PUBLIC_SITE_URL=https://arenait.co` |
+| DEC-2 | Leads de producción a `andres.arenas@arenait.co` | `MAIL_TO_OWNER` solo en el Worker de producción; el de pruebas conserva el correo de Antonio |
+| DEC-3 | Analítica: Cloudflare Web Analytics sin condicionar al banner (sujeto a validación jurídica) | Ya implementada; falta token, política v1.3 y prueba el Día D (sección 7) |
+| DEC-4 | Logo nuevo aprobado | Regenerar OG y PDF con el logo nuevo (A-3, A-4) |
+| DEC-5 | `dev.arenait.co` se conserva para probar mejoras y evolutivos, **sin indexar** | La compilación actual es una sola; hace falta un **segundo Worker** de pruebas (ver D-14) |
+| DEC-6 | El sitio anterior (GitHub Pages) se apaga con esta salida y se redirige con 301 | Verificado: ver D-2 y D-3 |
+| DEC-7 | Se sale sin casos pendientes; viven como borradores en Sanity | Sin cambios |
+| DEC-8 | Solo afirmaciones permitidas por `AGENTS.md` | Sin cambios |
+| DEC-9 | Dataset de Sanity sin cambio (público, leads con ID privado) | `verify:live` debe seguir dando 0 leads públicos |
+| DEC-10 | Dueño de la aplicación y del código: **Andrés Arenas**. Implementador y administrador: **Antonio Almonacid** | Ver H-1: titularidad de repositorio y cuentas, y cesión de derechos (validar con J) |
+| DEC-11 | Solo español | Sin cambios |
+
+**Criterios Go/No-Go (15/12/2026):** 1, 4 y 5 aprobados; 2 aprobado (política revisada; el alias `datos@arenait.co` existe, falta la prueba de entrega); 3 dev a Antonio y producción al cliente; 6 **verificado hoy** (ver abajo); 7 DNS y cómputo los administra Antonio; 8 se sale con analítica desde el minuto cero y SEO activo.
+
+**Verificación del criterio 6 (15/12/2026):** el sitio anterior es una página estática en GitHub Pages (el apex redirige a `www` con 301 y las cabeceras muestran `x-github-request-id`; `sitemap.xml` y `404` de GitHub Pages). Sus únicas páginas son `index`, `nosotros`, `servicios`, `contacto`, `experiencia` y `alianzas`, con y sin `.html`. Las seis variantes `.html` ya devuelven 301 en `dev.arenait.co` a su equivalente (`/`, `/nosotros`, `/servicios`, `/contacto`, `/proyectos`, `/nosotros`); las rutas sin extensión coinciden con las nuevas. No existen en el sitio anterior ni `sitemap.xml` ni `blog` ni política. Queda cubierto, sin URLs huérfanas conocidas; falta solo confirmar en Search Console (tras el corte) que no haya otras URLs indexadas.
+
+## 3. Fase A — Aprobaciones y contenido (cliente)
+
+- [ ] **A-1 (C)** Responder la nota de revisión enviada el 24/11/2026 (contenido, portafolio, política). Guardar la respuesta (correo) en la carpeta de entrega.
+- [ ] **A-2 (C)** Aprobar el diseño (botones naranja, titulares, secciones) y el logo nuevo (DEC-4).
+- [ ] **A-3 (C)** Aprobar el portafolio `public/portafolio-arena-it.pdf`. **Ojo:** puede conservar el logo anterior; revisarlo y, si es necesario, regenerarlo con el logo nuevo antes de publicar (**CL**/**A**).
+- [ ] **A-4 (CL)** Regenerar o revisar las imágenes OG (`og-*.jpg`, `og-default.png`) para que no muestren el logo anterior; si cuentan como cambio de alcance, decidirlo con el cliente.
+- [ ] **A-5 (CL)** Buscar etiquetas `[PENDIENTE]`/`PendingContentTag` visibles en todas las páginas, y datos de contacto, teléfonos, direcciones o enlaces sociales incompletos. Debe quedar en cero o aprobado por el cliente.
+- [ ] **A-6 (C)** Confirmar teléfono, WhatsApp (botón «WhatsApp» del home), correo público, tiempo de respuesta prometido y enlaces a redes (LinkedIn, etc.). Verificar que cada enlace abre.
+- [ ] **A-7 (CL)** Revisión ortográfica y de coherencia de la marca «Arena IT» (con espacio) en títulos, metadatos, JSON-LD, pie, correos del formulario y PDF.
+- [ ] **A-8 (CL)** Verificar que no reaparezcan afirmaciones prohibidas (ISO 27001, TOGAF, ISO 25010, porcentajes de disponibilidad, ahorros) ni nombres de clientes no autorizados: `git grep` y búsqueda en el dataset público.
+- [ ] **A-9 (C)** Autorizaciones de casos (si alguno se publicará): por escrito, antes de pasar su borrador a publicado en el Studio.
+- [ ] **A-10 (C)** Aprobar los dos artículos del blog o decidir ocultarlos hasta tener más contenido.
+
+## 4. Fase B — Legal y privacidad
+
+- [ ] **B-1 (J/C)** Revisión jurídica de la política de tratamiento de datos v1.2 (razón social, NIT, ciudad, canal `datos@arenait.co`, finalidades, derechos, tiempos de respuesta, cookies/analítica). Este documento no es asesoría legal; la valida el área responsable.
+- [ ] **B-2 (C)** Alias `datos@arenait.co` creado y con prueba de entrega de punta a punta; definir quién atiende las solicitudes de derechos y en qué plazo.
+- [ ] **B-3 (J/C)** Validar con el responsable jurídico si aplican obligaciones adicionales (por ejemplo registro de bases de datos ante la autoridad, aviso de privacidad, autorización en el formulario). Lo que se concluya se anota aquí.
+- [ ] **B-4 (CL)** Confirmar que el casillero de consentimiento del formulario enlaza a la política vigente y que `data-policy-version` coincide con la versión publicada (`verify:live` lo comprueba).
+- [ ] **B-5 (CL/J)** Banner de cookies: la redacción y las categorías deben coincidir con la analítica elegida (sección 7) y con lo que dice la política. Hoy el banner ofrece «Aceptar/Rechazar» para analítica.
+- [ ] **B-6 (A)** Revisar qué datos personales guarda el sistema: leads en Sanity (ID privado), correos en Resend, registros del Worker. Definir retención (cuánto tiempo se conservan leads) y quién los borra.
+- [ ] **B-7 (A)** Términos de uso: confirmar con J si el sitio necesita términos o aviso legal adicional; hoy solo existe la política de datos.
+
+## 5. Fase C — Seguridad y accesos
+
+- [ ] **C-1 (A)** Revocar el token `seed-content` de Sanity y quitarlo del `.env` (ya no habrá más cargas masivas).
+- [ ] **C-2 (A)** Confirmar en el panel que `workers.dev` y las vistas previas están desactivados (`wrangler.jsonc` ya lo declara).
+- [ ] **C-3 (A)** Revisar usuarios y roles de Sanity, Cloudflare, GitHub y Resend (mínimo privilegio). Activar 2FA en todas las cuentas que lo permitan.
+- [ ] **C-4 (A)** Verificar que los secretos de **Producción** están cargados (`SANITY_API_WRITE_TOKEN`, `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_TO_OWNER`) y que `TURNSTILE_SITE_KEY` está como variable de compilación.
+- [ ] **C-5 (A)** CORS de Sanity: quitar `arenait.vercel.app` y los `localhost`; dejar `dev.arenait.co` hasta darlo de baja y agregar el dominio final (con y sin `www` solo si se usan), con «Allow credentials».
+- [ ] **C-6 (A)** Turnstile: agregar `arenait.co` (y `www` si aplica) a los hostnames del widget. Probar que el widget carga en el dominio final.
+- [ ] **C-7 (A)** WAF: confirmar que la regla `Limite formulario contacto` aplica al dominio final (es de zona, debería aplicar); revisar también reglas gestionadas y «Bot Fight Mode» sin romper el captcha.
+- [ ] **C-8 (A)** `/admin` (Studio): confirmar que no carga sin sesión; revisar la consola logueado y, si no hay violaciones, pasar su CSP de solo reporte a bloqueo (**CL** hace el cambio).
+- [ ] **C-9 (A)** GitHub: `main` ya está protegido contra borrado y force push; activar secret scanning y Dependabot alerts; decidir si se exige PR/CI.
+- [ ] **C-10 (CL)** `npm audit --omit=dev`: documentar el estado (hoy 13 avisos en la cadena del CLI de Sanity, no en el Worker). No usar `--force`.
+- [ ] **C-11 (A)** Registro CAA en el DNS (opcional) y revisión de DNSSEC (por confirmar si está activo). Inventario de subdominios antes de plantear `includeSubDomains` en HSTS (no se activa en este lanzamiento).
+- [ ] **C-12 (A)** Segunda prueba de correo: DKIM propio de `arenait.co` en PASS (la primera dio `temperror` puntual). Con eso, y 2 semanas de reportes limpios, subir DMARC de `p=none` a `quarantine` (después del lanzamiento).
+
+## 6. Fase D — Preparación técnica previa al corte
+
+### 6.1 Inventario y respaldos (hacer en D-7)
+
+- [ ] **D-1 (A)** Exportar **todos** los registros DNS de la zona `arenait.co` (captura y archivo). Incluir MX (correo), TXT (SPF, DMARC, verificaciones), CNAME de Resend/SES, registros del sitio actual de `www`. **No tocar MX ni TXT de correo durante el corte.**
+- [ ] **D-2 (A)** El sitio actual de `www` está en **GitHub Pages** (verificado 15/12/2026). Anotar los registros DNS de `arenait.co` y `www` que apuntan a GitHub Pages y el repositorio que lo publica (archivo `CNAME`). No borrar ese repositorio ni sus Pages durante 30 días: es la reversión.
+- [x] **D-3 (CL)** *(hecho 15/12/2026, ver arriba; falta revisar Search Console tras el corte)* Rastrear el sitio actual (`www`) y listar todas las URLs indexadas (rastreo y búsqueda `site:arenait.co`). Mapear cada una a su equivalente nuevo y agregarlas a `public/_redirects` (hoy cubre `*.html`, `/experiencia`, `/alianzas`, `/casos-de-estudio`). Lo que no tenga equivalente va a la página más cercana o a 404 deliberado.
+- [ ] **D-4 (A)** Respaldo del dataset: `sanity dataset export production` y guardar el archivo fuera del repo (cuenta del cliente o almacenamiento acordado). Repetir tras el lanzamiento.
+- [ ] **D-5 (A)** Etiquetar el código a publicar: `git tag v1.0.0` sobre el commit desplegado (después de que el CI esté verde).
+- [ ] **D-6 (A)** Registrador del dominio: confirmar fecha de vencimiento, quién es el titular y que la renovación automática está activa. Por confirmar.
+
+### 6.2 Configuración y código
+
+- [ ] **D-7 (CL)** Preparar `PUBLIC_SITE_URL=https://arenait.co` y `PUBLIC_ALLOW_INDEXING=true` (variables de **compilación** en Cloudflare). Cambiarlas exige una construcción nueva; no se activan hasta el Día D.
+- [ ] **D-8 (CL)** Revisar todo el código y los textos con dominios fijos (`dev.arenait.co`, `www`) distintos de pruebas; la canónica, el sitemap, `robots.txt` y JSON-LD salen de `PUBLIC_SITE_URL`.
+- [ ] **D-9 (CL)** Redirecciones: `www` → apex con 301 conservando ruta y query (regla de redirección de Cloudflare, no en el código); `dev` → producción.
+- [ ] **D-10 (CL)** Enlace del portafolio PDF en el correo de acuse (`buildCopyEmail` en `src/lib/mailer.ts`) apuntando a `https://arenait.co/portafolio-arena-it.pdf`; probar.
+- [ ] **D-11 (A)** Variable `LEAD_NOTIFY_WEBHOOK_URL`: decidir si se usará (Slack/Teams); si no, dejarla vacía.
+- [ ] **D-12 (A)** `MAIL_TO_OWNER` cambiado a la cuenta del cliente (DEC-2) en D-2. `MAIL_FROM` debe ser una dirección del dominio verificado en Resend.
+- [ ] **D-13 (A)** Resend: dominio verificado (SPF/DKIM), límites del plan suficientes para el volumen esperado, y alerta de rebotes o quejas.
+- [ ] **D-14 (A + CL)** Separar pruebas de producción (DEC-5): ver sección 6.4 (pasos S-1 a S-9). Resumen: Crear un segundo Worker de pruebas (por ejemplo `arenait-dev`) conectado a una rama `desarrollo` del repositorio, **sin** `PUBLIC_ALLOW_INDEXING` ni `PUBLIC_SITE_URL` de producción, con sus propios secretos (`MAIL_TO_OWNER` de Antonio, Turnstile y Resend de pruebas) y con `dev.arenait.co` como dominio. Mover el dominio `dev` del Worker `arenait` al nuevo **antes** de activar la indexación de producción. Añadir como segunda protección una Transform Rule con `X-Robots-Tag: noindex, nofollow` para el host `dev`. Aviso: ambos Workers comparten el dataset de Sanity (los leads de prueba aparecen en el mismo Studio); si molesta, crear un dataset de pruebas más adelante. El webhook de Sanity dispara solo el despliegue de producción.
+- [ ] **D-15 (A)** Bajar el TTL de los registros del apex y de `www` a 5 minutos entre 24 y 48 horas antes (D-2/D-1).
+- [ ] **D-16 (CL)** Congelar código y contenido desde D-1: solo correcciones críticas.
+
+### 6.3 Calidad (D-3 a D-1, sobre `dev.arenait.co` con el commit final)
+
+- [ ] **D-17 (CL)** `lint`, `check`, `test:unit`, `test:e2e`, `build` y CI en verde.
+- [ ] **D-18 (CL)** `npm run verify:live -- https://dev.arenait.co`: sin ✘.
+- [ ] **D-19 (CL)** Lighthouse móvil y escritorio (mediana de 3) y axe-core en todas las rutas: `/`, `/servicios`, 13 páginas de servicio, `/proyectos`, páginas de proyecto, `/nosotros`, `/blog` y 2 artículos, `/contacto`, `/politica-de-tratamiento-de-datos`, 404. Meta: Performance ≥ 90, 0 violaciones A/AA, 0 violaciones de CSP en consola.
+- [ ] **D-20 (CL)** Probar en navegadores reales: Chrome, Edge, Firefox y Safari (si hay equipo), móvil iOS y Android, y 375 px de ancho. Menú móvil, filtros de proyectos, formulario, banner de cookies.
+- [ ] **D-21 (CL)** Teclado y lector de pantalla en flujos clave (menú, formulario, banner). Zoom al 200 %.
+- [ ] **D-22 (CL)** Validar datos estructurados (Organization con el logo nuevo, WebSite, BlogPosting si aplica) con la herramienta de resultados enriquecidos de Google; revisar vista previa al compartir en LinkedIn, WhatsApp y X con las imágenes OG.
+- [ ] **D-23 (A/CL)** Prueba real del formulario con la cuenta final del cliente: lead en Sanity, aviso al cliente, copia de acuse al visitante, cabeceras de autenticación (SPF/DKIM/DMARC en PASS). Borrar el lead de prueba y comprobar 0 leads públicos.
+- [ ] **D-24 (CL)** Probar el rate limit (429) y el comportamiento del formulario con captcha fallido, campos inválidos y sin JavaScript (mensaje razonable).
+
+### 6.4 Separación de entornos: producción y desarrollo (DEC-5)
+
+El código ya lee el dataset de `PUBLIC_SANITY_DATASET` (sin definir = `production`): lo usan el sitio (`astro.config.mjs`), el cliente de escritura de leads, el Studio (`sanity.config.ts`) y el script de carga. Los avisos al dueño llevan `[DEV]` cuando el dataset no es `production`. El CI corre también en la rama `desarrollo`.
+
+| | **Producción** | **Desarrollo / evolutivos** |
+|---|---|---|
+| Rama de Git | `main` | `desarrollo` |
+| Worker de Cloudflare | `arenait` | `arenait-dev` |
+| Dominio | `arenait.co` | `dev.arenait.co` |
+| Dataset de Sanity | `production` | `development` (copia sin leads) |
+| Compilación: `PUBLIC_SITE_URL` | `https://arenait.co` | `https://dev.arenait.co` |
+| Compilación: `PUBLIC_ALLOW_INDEXING` | `true` | sin definir |
+| Compilación: `PUBLIC_CF_ANALYTICS_TOKEN` | token de producción | sin definir |
+| Compilación: `PUBLIC_SANITY_DATASET` | sin definir o `production` | `development` |
+| Compilación: `TURNSTILE_SITE_KEY` | clave del widget de producción | clave del widget de pruebas |
+| Secreto: `SANITY_API_WRITE_TOKEN` | token de producción | token propio de pruebas |
+| Secreto: `TURNSTILE_SECRET_KEY` | del widget de producción | del widget de pruebas |
+| Secreto: `RESEND_API_KEY`, `MAIL_FROM` | los de producción | los mismos (o una clave aparte) |
+| Secreto: `MAIL_TO_OWNER` | `andres.arenas@arenait.co` | correo de Antonio |
+| Webhook de Sanity | dataset `production` → hook de `arenait` | dataset `development` → hook de `arenait-dev` |
+
+**Pasos (hacerlos en este orden; los de paneles son de Antonio):**
+
+- [ ] **S-1 (A)** Sanity: confirmar en el plan cuántos datasets permite y crear `development` (`npx sanity dataset create development`).
+- [ ] **S-2 (A)** Copiar el contenido **sin leads ni datos personales** (los datasets son públicos): exportar `production` limitando a los 10 tipos de contenido e importarlo en `development`. Comprobar las opciones exactas con `npx sanity dataset export --help` e `import --help` antes de ejecutar. Alternativa: `npm run seed:content` con `PUBLIC_SANITY_DATASET=development` y un token de pruebas. Verificar después con `node scripts/verify-live.mjs https://dev.arenait.co --dataset=development` que `count(lead) = 0` salvo pruebas.
+- [ ] **S-3 (A)** Sanity: crear el token de escritura de pruebas (nombre propio) y el segundo webhook, filtrado al dataset `development`, con el Deploy Hook de `arenait-dev`. Los CORS son del proyecto: deben estar `dev.arenait.co` y `arenait.co`. Los tokens no se limitan por dataset en este plan: el de pruebas técnicamente podría escribir en producción; por eso se nombra aparte y se rota por separado.
+- [ ] **S-4 (A)** Turnstile: crear un widget para `dev.arenait.co` y `localhost` (claves aparte).
+- [ ] **S-5 (A)** GitHub: crear la rama `desarrollo` desde `main`.
+- [ ] **S-6 (A)** Cloudflare: crear el Worker `arenait-dev` conectado a `desarrollo`, con las variables y secretos de la tabla. **Atención:** `wrangler.jsonc` fija el nombre `arenait`; el comando de despliegue de `arenait-dev` debe llevar `--name arenait-dev` (`npx wrangler deploy --config dist/server/wrangler.json --name arenait-dev`) o desplegaría sobre producción. Confirmar en la primera compilación que el despliegue va al Worker correcto (por confirmar).
+- [ ] **S-7 (A)** Probar `arenait-dev` en un dominio temporal o, si no hay, mover `dev.arenait.co` al nuevo Worker (minutos sin dev; no afecta al sitio de producción). El sitio debe verse con el contenido de `development`, el Studio `/admin` debe abrir ese dataset, un lead de prueba debe aparecer solo en `development` con aviso `[DEV]`, y una edición publicada en el Studio de dev debe disparar solo el despliegue de dev.
+- [ ] **S-8 (A + CL)** Sacar `dev.arenait.co` del Worker `arenait` y confirmar que `PUBLIC_ALLOW_INDEXING` no está definido en `arenait-dev` y que `robots.txt` de dev dice `Disallow: /`. Después de esto, y no antes, se activa la indexación de producción.
+- [ ] **S-9 (A)** Añadir una Transform Rule con `X-Robots-Tag: noindex, nofollow` para el host `dev.arenait.co` (segunda barrera).
+
+**Flujo diario:** se trabaja en `desarrollo` → se prueba en `dev.arenait.co` → se fusiona a `main` para publicar en producción. Si un evolutivo cambia un esquema de Sanity, se prueba antes en `development` y el contenido de producción se migra con un script revisado.
+
+## 7. Fase E — Analítica y medición («empezar a medir»)
+
+**Decisión (15/12/2026): Cloudflare Web Analytics desde el primer día, sin condicionarlo al banner**, sujeto a que la revisión jurídica lo valide (Cloudflare indica que no usa cookies ni localStorage; no encontré una declaración oficial de cumplimiento legal). Search Console para SEO. Conversiones: los leads de Sanity son la fuente de verdad; Cloudflare Web Analytics no ofrece (que yo haya podido confirmar) eventos personalizados con límites claros, así que se revisa a D+30 si hace falta Plausible/Umami.
+
+- [x] **E-1 (C + A)** Proveedor decidido: Cloudflare Web Analytics.
+- [x] **E-2 (CL)** Implementado el 15/12/2026: `BaseLayout.astro` carga `beacon.min.js` solo si la compilación trae `PUBLIC_CF_ANALYTICS_TOKEN` (no se carga en dev ni vistas previas); sin código en línea. CSP: `script-src https://static.cloudflareinsights.com` y `connect-src https://cloudflareinsights.com` (`public/_headers`). Probado en compilación con y sin token. Falta confirmar el envío real contra la CSP con un token verdadero (Día D, paso 9).
+- [ ] **E-2b (A)** En Cloudflare → Analytics & Logs → Web Analytics: agregar el sitio `arenait.co` (configuración manual, no la automática) y copiar el token. Cargarlo como variable de **compilación** `PUBLIC_CF_ANALYTICS_TOKEN` solo en el Worker de producción.
+- [x] **E-2c (CL)** Banner: con el token definido el aviso es informativo («Entendido», sin Rechazar); sin token conserva el texto anterior. El texto definitivo lo valida J.
+- [ ] **E-2d (J + C + A)** Política v1.3: reescribir la sección 8 (texto propuesto en el anexo) y publicarla en el Studio **el mismo día** que se activa el token. La v1.2 dice que no hay analítica y dejaría de ser cierta.
+- [ ] **E-3 (CL)** Conversión sin eventos de terceros: agregar a cada lead la página de origen y la fuente (sin datos personales extra) para atribuir los leads de Sanity. Pendiente de decidir y hacer (cambia el esquema de `lead`).
+- [ ] **E-4 (CL)** Probar el Día D con el token real: la página envía a `cloudflareinsights.com` sin violaciones de CSP y aparecen visitas en el panel.
+- [ ] **E-5 (A)** Search Console: verificar la propiedad de dominio (TXT en el DNS) y enviar `sitemap-index.xml` el Día D. Bing Webmaster Tools (opcional).
+- [ ] **E-6 (A/C)** Indicadores base y tablero: visitas, fuentes, páginas más vistas, Web Vitals (Cloudflare), consultas orgánicas (Search Console) y leads por semana (Sanity). Línea base en D+7 y revisión en D+30.
+- [ ] **E-7 (CL)** UTM: convención para enlaces en correos, firmas y redes; documentarla.
+- [ ] **E-8 (A)** Alertas: monitor de disponibilidad externo o Health Checks de Cloudflare y notificaciones de Cloudflare (compilaciones, certificados).
+- [ ] **E-9 (CL)** Experimentos de conversión solo con datos reales (después de D+30).
+
+**Anexo — texto propuesto para la sección 8 de la política v1.3 (borrador para revisión jurídica):**
+
+> **8. Cookies y medición.** Este sitio usa únicamente cookies propias esenciales, necesarias para su funcionamiento básico. Para entender cuántas personas visitan el sitio y cómo se comporta, usamos Cloudflare Web Analytics, que mide visitas y rendimiento de forma agregada, no usa cookies ni almacenamiento local en tu dispositivo y no te identifica individualmente. No usamos cookies de publicidad ni de seguimiento entre sitios. Si incorporamos otra herramienta que use cookies no esenciales, actualizaremos esta sección antes de activarla y te pediremos tu autorización.
+
+## 8. Fase F — Ensayo general (D-1)
+
+- [ ] **F-1** Repetir en dev la secuencia completa del Día D hasta donde no afecte producción (variables, build, pruebas) y medir cuánto tarda cada paso (la construcción tarda unos minutos).
+- [ ] **F-2** Confirmar la ventana con el cliente y con quien responde los leads; avisar quién está disponible durante el corte.
+- [ ] **F-3** Tener a mano: registros DNS anotados (D-1), acceso a Cloudflare, Sanity, Resend, GitHub, el teléfono para 2FA y este documento.
+- [ ] **F-4** Reunión corta de Go/No-Go (criterios de la sección 1) y registro de la decisión.
+
+## 9. Día D — Runbook
+
+Registrar hora de inicio y de cada paso en la bitácora (sección 15).
+
+1. [ ] Verificar los criterios Go (sección 1) y que no hay compilaciones en curso.
+2. [ ] Cloudflare → variables de compilación: `PUBLIC_SITE_URL=https://arenait.co` y `PUBLIC_ALLOW_INDEXING=true`. Reintentar la construcción desde `main` (commit etiquetado). Esperar a que termine sin errores.
+3. [ ] Asociar `arenait.co` al Worker (Domains & Routes → Custom domain). Si el apex ya tiene un registro o una regla de redirección, resolver el conflicto según el inventario D-2 (por confirmar el comportamiento exacto en el panel).
+4. [ ] Crear la regla de redirección `www.arenait.co/*` → `https://arenait.co/$1` (301, conserva query). Confirmar que el sitio anterior sigue disponible por su origen para la reversión.
+5. [ ] Confirmar SSL/TLS (modo Full/Full strict), certificado emitido y HSTS sin `includeSubDomains`.
+6. [ ] `npm run verify:live -- https://arenait.co --prod` → debe terminar sin ✘ (indexación activa, canonical, sitemap, cabeceras, versión de la política, 0 leads públicos).
+7. [ ] Probar redirecciones del sitio anterior: muestreo de las URLs mapeadas en D-3 (esperado 301 y destino 200).
+8. [ ] Prueba real del formulario en el dominio final (captcha, lead, aviso al cliente, acuse al visitante). Borrar el lead de prueba.
+9. [ ] Navegador: consola sin violaciones de CSP, menú móvil, banner de cookies, analítica según DEC-3, 404, `/admin` con sesión (CORS de Sanity y Turnstile con el dominio final).
+10. [ ] Confirmar que `dev.arenait.co` ya lo sirve el Worker de pruebas (D-14), con `Disallow: /`, `noindex` y la cabecera `X-Robots-Tag`.
+11. [ ] Search Console: verificar propiedad y enviar `sitemap-index.xml`; solicitar la indexación de la home.
+12. [ ] Lighthouse y axe sobre el dominio final; comparar con la medición del 24/11/2026 y registrar.
+13. [ ] Comunicar al cliente: sitio publicado, qué se verificó, cómo reportar fallos. (Revisión de una persona de Gattaca/Antonio antes de enviar.)
+14. [ ] Actualizar `PLAN-PRODUCCION.md`, `CONTEXT.md` y `BACKLOG.md` con el estado real y la hora del corte.
+
+**Criterios para detener y revertir durante el corte:** el formulario no guarda o no notifica; errores 5xx en páginas principales; certificado inválido; violaciones de CSP que rompen el sitio; redirecciones en bucle; correo del dominio afectado.
+
+## 10. Reversión
+
+- **Disparadores:** los de la sección 9 o cualquier hallazgo crítico en las primeras 24 horas.
+- **Pasos:** (1) desasociar el dominio del Worker o restaurar los registros/reglas DNS anotados en D-1 (el TTL de 5 min lo hace rápido); (2) poner `PUBLIC_ALLOW_INDEXING=false` y reconstruir si ya se envió el sitemap; (3) retirar el 301 de `dev`; (4) avisar al cliente; (5) registrar causa y corrección antes de reintentar.
+- **No se retira el sitio anterior de `www`** hasta confirmar el lanzamiento (DEC-6).
+- Los leads recibidos mientras estuvo activo están en Sanity: no se pierden con la reversión.
+
+## 11. Verificación posterior inmediata (D+0, mismo día)
+
+- [ ] Cada ruta responde 200 (o 301/404 esperado): inicio, servicios (13), proyectos y detalle, nosotros, blog (2), contacto, política, 404, `robots.txt`, `sitemap-index.xml`, `portafolio-arena-it.pdf`.
+- [ ] `robots.txt` permite el rastreo y no expone `/admin` ni `/api`; el sitemap no contiene `/admin` ni borradores.
+- [ ] Cabeceras: CSP, HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy, X-Content-Type-Options.
+- [ ] Favicon y apple-touch-icon se ven en pestañas y al guardar en pantalla de inicio; el logo se ve bien en encabezado, menú móvil y pie.
+- [ ] Imágenes OG correctas al compartir en LinkedIn, WhatsApp y Slack (cachés de las redes pueden tardar; usar sus depuradores).
+- [ ] Correo del dominio (MX) sigue funcionando: enviar y recibir una prueba a `datos@arenait.co` y a la cuenta del cliente.
+- [ ] Cloudflare: logs del Worker sin errores; el Worker responde desde el dominio y no desde `workers.dev`.
+- [ ] Analítica registrando (si se activó).
+
+## 12. Seguimiento (D+1 a D+30)
+
+- [ ] **D+1:** revisar logs del Worker (respuestas `201` en `/api/leads`, errores 4xx/5xx), bandeja del cliente y spam, cobertura en Search Console.
+- [ ] **D+3:** primeros datos de analítica; corregir enlaces rotos reportados; confirmar que el cliente recibe y responde los leads.
+- [ ] **D+7:** línea base de métricas; reportes DMARC; segunda prueba de correo (DKIM propio en PASS); retirar el sitio anterior de `www` si el cliente confirma.
+- [ ] **D+14:** si los reportes DMARC salen limpios, subir DMARC a `quarantine`. Revisar cobertura de indexación y consultas.
+- [ ] **D+30:** informe de resultados (visitas, conversión, consultas), revisión de Lighthouse/axe, `npm audit`, vencimientos (dominio, certificados, planes), y decisión sobre experimentos de conversión y casos autorizados nuevos.
+- [ ] **Recurrente:** `npm audit` mensual; revisión de contenido trimestral; actualización de dependencias; prueba del formulario mensual.
+
+## 13. Entrega, operación y propiedad
+
+- [ ] **H-1 (C + A)** Definir titularidad y traspaso (DEC-10) de: cuenta de Cloudflare y DNS, repositorio de GitHub (hoy `aalmonacid/arenait`, repo público), organización de Sanity, cuenta de Resend, registrador del dominio. Dejar por escrito quién paga qué y cuándo renueva cada servicio (valores y fechas por confirmar; no se asumen).
+- [ ] **H-2 (A)** Garantizar que el cliente no depende de una sola persona: segundo administrador en Cloudflare, Sanity, GitHub y Resend; contactos de recuperación.
+- [ ] **H-3 (A)** Documentos de entrega (`dossier/entrega/`, `GUIA-HABILITACION.md`): completar los campos `[POR DEFINIR]` y actualizar a la versión del lanzamiento (logo, analítica, dominio final).
+- [ ] **H-4 (A)** Capacitación al cliente en el Studio: editar textos, publicar un caso (con autorización), ver y atender leads, qué dispara una nueva publicación (webhook).
+- [ ] **H-5 (A)** Runbook de incidentes (una página): sitio caído, formulario no envía, correo no llega, error en Studio, compilación fallida; a quién llamar y dónde mirar.
+- [ ] **H-6 (A/C)** Acuerdo de soporte posterior al lanzamiento (garantía de correcciones, tiempos, qué es cambio de alcance). Se cierra con el cliente; no se define aquí.
+- [ ] **H-7 (CL)** Actualizar `AGENTS.md`, `CONTEXT.md`, `BACKLOG.md` y `PLAN-PRODUCCION.md` tras el lanzamiento y cerrar el repositorio como línea base (`v1.0.0`).
+- [ ] **H-8 (A)** Confirmar que el repositorio público no contiene secretos, borradores de clientes ni datos personales (`git grep` y revisión del historial relevante) antes de dejarlo así de forma permanente.
+
+## 14. Registro de riesgos
+
+| # | Riesgo | Impacto | Mitigación | Dueño |
+|---|---|---|---|---|
+| R-1 | `dev.arenait.co` queda indexable con la misma compilación | SEO duplicado, pruebas visibles | D-14: segundo Worker de pruebas y `X-Robots-Tag` antes del Día D | A |
+| R-2 | Se pierden URLs del sitio anterior | Caída de tráfico orgánico | D-3: inventario y 301 antes del corte | CL |
+| R-3 | Conflicto de DNS del apex al asociar el dominio | Sitio caído | Inventario D-1/D-2, TTL 5 min, reversión escrita | A |
+| R-4 | Se rompe el correo del dominio (MX/SPF/DKIM) | Pérdida de correos y leads | No tocar MX/TXT; prueba de correo antes y después | A |
+| R-5 | Leads llegan a un buzón sin dueño | Leads sin respuesta | DEC-2, prueba real, monitoreo D+1 | C |
+| R-6 | Política sin revisión jurídica | Riesgo legal | B-1 y B-3 como condición Go | J |
+| R-7 | Analítica incompatible con la CSP o el consentimiento | Medición vacía o violaciones | E-2, E-4 en dev antes del corte | CL |
+| R-8 | Dependencia de una sola persona y cuentas personales | Continuidad | H-1, H-2 | A |
+| R-9 | Caída o cambio en Sanity, Resend o Cloudflare | Formulario o contenido afectados | Respaldo (D-4), alertas (E-8), runbook (H-5) | A |
+| R-10 | Spam al formulario | Ruido y costos | WAF + Turnstile + honeypot; revisar a D+1 | A |
+| R-11 | Logo/imágenes OG/PDF inconsistentes | Imagen de marca | A-3, A-4 | CL |
+| R-12 | Casos de clientes publicados sin autorización | Legal y reputación | A-9; solo con autorización escrita | C |
+| R-13 | Vencimiento del dominio o certificados | Sitio inaccesible | D-6, E-8 | A |
+| R-14 | Cambios de último momento tras el congelamiento | Regresiones | D-16, CI obligatorio | CL |
+
+## 15. Bitácora del lanzamiento (completar el Día D)
+
+| Hora | Paso | Resultado | Responsable |
+|---|---|---|---|
+| | | | |
+
+## 16. Control de cobertura («que no se escape nada»)
+
+| Área | Cubierta en |
+|---|---|
+| Decisiones del cliente | 2, 3 |
+| Contenido, marca, logo, PDF, OG | 3 (A-3, A-4, A-7) |
+| Legal, privacidad, cookies | 4, 7 |
+| Seguridad, accesos, secretos, WAF | 5 |
+| DNS, dominio, SSL, redirecciones, SEO | 6, 9, 10, 11 |
+| Correo (SPF/DKIM/DMARC, destino de leads) | 5 (C-12), 6 (D-12, D-13, D-23) |
+| Sanity (CORS, webhook, privacidad, respaldo) | 5 (C-5), 6 (D-4), 9 |
+| Calidad (pruebas, rendimiento, accesibilidad) | 6.3, 11 |
+| Analítica y medición | 7, 12 |
+| Monitoreo y alertas | 7 (E-8), 13 (H-5) |
+| Entrega, titularidad, capacitación, soporte | 13 |
+| Reversión | 10 |
+| Riesgos | 14 |
+
+Si aparece un área nueva durante la preparación, se agrega aquí y en su fase antes de continuar.

@@ -1,11 +1,11 @@
-# Compuertas mínimas antes de fusionar a main (un push a main despliega solo en
-# Cloudflare). Los e2e de Playwright aún no corren aquí: ver PLAN-MEJORAS.md 4.5.
+# Compuertas mínimas antes de fusionar a main (un push a main despliega producción y
+# un push a desarrollo despliega el entorno de pruebas, ambos en Cloudflare). Los e2e de Playwright aún no corren aquí: ver PLAN-MEJORAS.md 4.5.
 name: CI
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, desarrollo]
 
 permissions:
   contents: read
