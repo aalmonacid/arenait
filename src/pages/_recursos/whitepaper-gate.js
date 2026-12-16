@@ -161,14 +161,12 @@ if (overlay && modal && closeButton && form && triggers.length > 0) {
       form.classList.add('hidden');
       successView?.classList.remove('hidden');
       downloadLink?.focus();
-      window.arenaitAnalytics?.trackEvent('Whitepaper Download', { result: 'success' });
     } catch (err) {
       if (formError) {
         formError.textContent =
           err instanceof Error ? err.message : 'No se pudo procesar la descarga. Intente nuevamente.';
         formError.classList.remove('hidden');
       }
-      window.arenaitAnalytics?.trackEvent('Whitepaper Download', { result: 'failure' });
     } finally {
       if (submitButton) {
         submitButton.disabled = false;

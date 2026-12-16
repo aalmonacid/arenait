@@ -289,14 +289,10 @@ if (form && emailInput && submitButton && successPanel && formError) {
       form.reset();
       resetCaptcha();
       showSuccess({ name, email, copy: data.copy ?? 'not_requested' });
-      // Evento de conversión (BACKLOG.md Épica J): window.arenaitAnalytics solo
-      // existe si hay analítica activa; hoy no la hay y esto no hace nada.
-      window.arenaitAnalytics?.trackEvent('Lead Form Submit', { result: 'success' });
     } catch {
       showFormError(messageForFailure(response, data), true);
       // Un token de Turnstile solo sirve una vez: se renueva para poder reintentar.
       resetCaptcha();
-      window.arenaitAnalytics?.trackEvent('Lead Form Submit', { result: 'failure' });
     } finally {
       submitButton.disabled = false;
       submitButton.textContent = SUBMIT_LABEL;
