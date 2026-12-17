@@ -64,6 +64,28 @@ describe('organizationSchema / webSiteSchema', () => {
     });
   });
 
+  it('la Organization lleva @id y las demás entidades la referencian', () => {
+    const org = organizationSchema({ name: 'Arena IT', url: ORIGIN, areaServed: 'Colombia' });
+    expect(org['@id']).toBe(`${ORIGIN}/#organization`);
+    expect(org.areaServed).toBe('Colombia');
+    const ref = { '@id': `${ORIGIN}/#organization` };
+    expect(webSiteSchema({ name: 'Arena IT', url: ORIGIN }).publisher).toEqual(ref);
+    const services = serviceListSchema([{ name: 'S', url: ORIGIN }], {
+      name: 'Arena IT',
+      url: ORIGIN,
+    });
+    const item = (services.itemListElement as { item: Record<string, unknown> }[])[0].item;
+    expect(item.provider).toEqual(ref);
+    const post = blogPostingSchema({
+      headline: 'x',
+      datePublished: '2026-01-01',
+      publisherName: 'Arena IT',
+      publisherUrl: ORIGIN,
+      url: ORIGIN,
+    });
+    expect(post.publisher).toEqual(ref);
+  });
+
   it('omite opcionales ausentes, vacíos o sameAs vacío', () => {
     const org = organizationSchema({
       name: 'Arena IT',
@@ -72,7 +94,7 @@ describe('organizationSchema / webSiteSchema', () => {
       logo: undefined,
       sameAs: [],
     });
-    expect(Object.keys(org).sort()).toEqual(['@context', '@type', 'name', 'url']);
+    expect(Object.keys(org).sort()).toEqual(['@context', '@id', '@type', 'name', 'url']);
     expect(webSiteSchema({ name: 'Arena IT', url: ORIGIN, inLanguage: '' })).not.toHaveProperty(
       'inLanguage',
     );
@@ -103,6 +125,13 @@ describe('blogPostingSchema', () => {
       mainEntityOfPage: { '@type': 'WebPage', '@id': `${ORIGIN}/blog/titulo` },
       image: `${ORIGIN}/c.jpg`,
     });
+  });
+
+  it('dateModified cae en la fecha de publicación si no se informa', () => {
+    expect(blogPostingSchema(base).dateModified).toBe('2026-11-01');
+    expect(blogPostingSchema({ ...base, dateModified: '2026-12-01' }).dateModified).toBe(
+      '2026-12-01',
+    );
   });
 
   it('sin portada ni descripción no genera esos campos; el autor cae en la organización', () => {

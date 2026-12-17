@@ -13,6 +13,13 @@ interface Props {
   description?: string;
   structuredData?: JsonLdObject[];
   ogImage?: string;
+  /** Solo se emiten si la imagen no es una de las estáticas del sitio (/og-*), que son 1200x630. */
+  ogImageWidth?: number;
+  ogImageHeight?: number;
+  /** Texto alternativo de la imagen para compartir; por defecto, el título de la página. */
+  ogImageAlt?: string;
+  /** Ruta canónica explícita (p. ej. versiones históricas que apuntan a la vigente). */
+  canonicalPath?: string;
   /** Fuerza `noindex` aunque el sitio esté abierto a indexación (p. ej. la 404). */
   noindex?: boolean;
   ogType?: 'website' | 'article';
@@ -26,6 +33,9 @@ const {
   title,
   description = settings.defaultDescription,
   ogImage = '/og-default.png',
+  ogImageWidth,
+  ogImageHeight,
+  ogImageAlt,
   noindex = false,
   ogType = 'website',
 } = Astro.props;
@@ -37,11 +47,19 @@ const analyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
 const absoluteOgImage = new URL(ogImage, Astro.site).toString();
 // Ruta canónica sin barra final ni «.html» (el build genera archivos como contacto.html).
 const canonicalPath =
-  Astro.url.pathname
+  Astro.props.canonicalPath ??
+  (Astro.url.pathname
     .replace(/(^|\/)index(\.html)?$/, '$1')
     .replace(/\.html$/, '')
-    .replace(/(.)\/+$/, '$1') || '/';
+    .replace(/(.)\/+$/, '$1') ||
+    '/');
 const canonicalUrl = new URL(canonicalPath, Astro.site).toString();
+// Las imágenes estáticas del sitio (/og-*) miden 1200x630; para otras (portadas de Sanity) solo se
+// declara el tamaño si la página lo informa.
+const isStaticOg = ogImage.startsWith('/og-');
+const imgWidth = isStaticOg ? 1200 : ogImageWidth;
+const imgHeight = isStaticOg ? 630 : ogImageHeight;
+const imageAlt = ogImageAlt?.trim() || title;
 const siteOrigin = new URL('/', Astro.site).toString().replace(/\/$/, '');
 
 const structuredData: JsonLdObject[] = Astro.props.structuredData ?? [];
@@ -53,7 +71,9 @@ const organization = organizationSchema({
   name: siteName,
   url: siteOrigin,
   description: settings.defaultDescription,
-  logo: absoluteUrl(siteOrigin, '/images/logo-arena-it.png'),
+  logo: absoluteUrl(siteOrigin, '/icon-192.png'),
+  // «en Colombia» ya figura en la descripción del sitio (inicio y nosotros).
+  areaServed: 'Colombia',
   foundingDate: '2013',
 });
 
@@ -93,8 +113,9 @@ const isActive = (href: string) => canonicalPath === href || canonicalPath.start
     <meta property="og:site_name" content={siteName} />
     <meta property="og:locale" content="es_CO" />
     <meta property="og:image" content={absoluteOgImage} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    {imgWidth && <meta property="og:image:width" content={String(imgWidth)} />}
+    {imgHeight && <meta property="og:image:height" content={String(imgHeight)} />}
+    <meta property="og:image:alt" content={imageAlt} />
 
     <!-- Tipografía: Plus Jakarta Sans, decisión formal del cliente (2026-09-04)
          de usar tipografía libre en vez de licenciar Codec Pro (AGENTS.md).
@@ -116,6 +137,7 @@ const isActive = (href: string) => canonicalPath === href || canonicalPath.start
     <meta name="twitter:title" content={`${title} | ${siteName}`} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={absoluteOgImage} />
+    <meta name="twitter:image:alt" content={imageAlt} />
 
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="48x48" />

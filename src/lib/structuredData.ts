@@ -68,17 +68,26 @@ export interface OrganizationInput {
   foundingDate?: string;
   /** Solo perfiles oficiales ya presentes en el sitio. */
   sameAs?: string[];
+  /** Zona de servicio, solo si ya figura como hecho en el contenido del sitio. */
+  areaServed?: string;
+}
+
+/** `@id` de la Organization: las demás entidades la referencian con `{ '@id': … }`. */
+export function organizationId(origin: string): string {
+  return absoluteUrl(origin, '/#organization');
 }
 
 export function organizationSchema(input: OrganizationInput): JsonLdObject {
   return node({
     '@type': 'Organization',
+    '@id': organizationId(input.url),
     name: input.name,
     url: input.url,
     description: input.description,
     logo: input.logo,
     foundingDate: input.foundingDate,
     sameAs: input.sameAs,
+    areaServed: input.areaServed,
   });
 }
 
@@ -96,6 +105,7 @@ export function webSiteSchema(input: WebSiteInput): JsonLdObject {
     url: input.url,
     description: input.description,
     inLanguage: input.inLanguage,
+    publisher: { '@id': organizationId(input.url) },
   });
 }
 
@@ -104,6 +114,8 @@ export interface BlogPostingInput {
   description?: string;
   /** ISO 8601. */
   datePublished: string;
+  /** ISO 8601. Si falta, se usa la fecha de publicación. */
+  dateModified?: string;
   /** Si falta, el autor es la organización. */
   authorName?: string;
   publisherName: string;
@@ -119,8 +131,9 @@ export function blogPostingSchema(input: BlogPostingInput): JsonLdObject {
     headline: input.headline,
     description: input.description,
     datePublished: input.datePublished,
+    dateModified: input.dateModified || input.datePublished,
     author: { '@type': 'Organization', name: input.authorName || input.publisherName },
-    publisher: { '@type': 'Organization', name: input.publisherName, url: input.publisherUrl },
+    publisher: { '@id': organizationId(input.publisherUrl) },
     mainEntityOfPage: { '@type': 'WebPage', '@id': input.url },
     image: input.image,
   });
@@ -164,7 +177,7 @@ export function serviceListSchema(
         name: service.name,
         description: service.description,
         url: service.url,
-        provider: { '@type': 'Organization', name: provider.name, url: provider.url },
+        provider: { '@id': organizationId(provider.url) },
       },
     })),
   });

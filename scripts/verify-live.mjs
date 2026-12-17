@@ -246,6 +246,9 @@ async function main() {
   for (const [p, dest] of [
     ['/casos-de-estudio', '/proyectos'],
     ['/experiencia.html', '/proyectos'],
+    ['/experiencia', '/proyectos'],
+    ['/alianzas', '/nosotros'],
+    ['/index', '/'],
   ]) {
     try {
       const res = await get(base, p);
