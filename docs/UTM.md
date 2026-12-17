@@ -25,7 +25,7 @@ Nuevos valores de `source` o `medium`: agregarlos a esta tabla antes de usarlos,
 
 Al enviar el formulario, el lead guarda `pageOrigin` (la página del formulario), `referrerHost` (solo el host del sitio de procedencia) y `utmSource`, `utmMedium` y `utmCampaign`. No se guardan datos personales adicionales.
 
-**El enlace puede llevar a cualquier página** (desde el 17/12/2026): al llegar con `utm_*` o desde otro sitio, `/scripts/attribution.js` guarda esos datos en el `sessionStorage` de la pestaña, y el formulario los envía aunque la persona llegue a `/contacto` navegando. Reglas: una llegada nueva con `utm_*`, o desde otro sitio, reemplaza lo guardado; la navegación interna no lo cambia; los `utm_*` de la propia URL de `/contacto` mandan. Se borra al cerrar la pestaña. Si la persona llegó sin UTM, esos campos quedan vacíos.
+**El enlace puede llevar a cualquier página** (desde el 16/12/2026): al llegar con `utm_*` o desde otro sitio, `/scripts/attribution.js` guarda esos datos en el `sessionStorage` de la pestaña, y el formulario los envía aunque la persona llegue a `/contacto` navegando. Reglas: una llegada nueva con `utm_*`, o desde otro sitio, reemplaza lo guardado; la navegación interna no lo cambia; los `utm_*` de la propia URL de `/contacto` mandan. Se borra al cerrar la pestaña. Si la persona llegó sin UTM, esos campos quedan vacíos.
 
 ## Cómo leerlos en el Studio
 
