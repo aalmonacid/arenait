@@ -173,11 +173,13 @@ export const POST: APIRoute = async (context) => {
   const studioUrl = new URL('/admin', request.url).toString();
   const mail = { apiKey: RESEND_API_KEY, from: MAIL_FROM };
   const ownerTo = MAIL_TO_OWNER;
+  // URL del sitio de la compilación (PUBLIC_SITE_URL vía `site` de astro.config.mjs).
+  const site = import.meta.env.SITE || new URL(request.url).origin;
 
   const [, , copySent] = await Promise.all([
     notifyNewLead(LEAD_NOTIFY_WEBHOOK_URL, lead, studioUrl),
-    ownerTo ? sendEmail(mail, buildOwnerEmail(lead, ownerTo, studioUrl)) : Promise.resolve(false),
-    sendCopy ? sendEmail(mail, buildCopyEmail(lead)) : Promise.resolve(false),
+    ownerTo ? sendEmail(mail, buildOwnerEmail(lead, ownerTo, studioUrl, site)) : Promise.resolve(false),
+    sendCopy ? sendEmail(mail, buildCopyEmail(lead, site)) : Promise.resolve(false),
   ]);
 
   const copy = !sendCopy ? 'not_requested' : copySent ? 'sent' : 'failed';

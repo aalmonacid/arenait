@@ -142,6 +142,13 @@ _(Actualizado 2026-08-24 tras el pivote de posicionamiento — ver §1.)_
 - Ver `AGENTS.md` para reglas de diseño que debe seguir cualquier agente que edite este repo.
 - Ver `BACKLOG.md` para el plan de trabajo priorizado (reescrito el 2026-08-24 para reflejar el estado real de §4).
 
+## Nota 17/12/2026 — Lote previo a la salida (en `desarrollo`, no en `main`)
+
+- Integrado en `desarrollo` y desplegado en `dev.arenait.co`: logo nuevo en imágenes OG y portada del PDF; atribución de leads (`pageOrigin`, `referrerHost`, `utmSource`, `utmMedium`, `utmCampaign` en `schemas/lead.ts`, captura en `public/scripts/lead-form.js` con `collectAttribution()`, validación en `src/lib/leadValidation.ts`, línea «Origen» en el aviso al dueño); enlace al portafolio en el acuse (`buildCopyEmail`, sitio derivado de `PUBLIC_SITE_URL`); SEO (`@id` de Organization, `og:image:alt`, canonical de versiones de la política, `lastmod`, redirecciones `/index`, `/experiencia`, `/alianzas`, caché de imágenes). Informe de auditoría en `AUDITORIA-PRESALIDA.md`; runbook en `RUNBOOK-INCIDENTES.md`; guías en `docs/`.
+- No correr `prettier --write` masivo: el repo usa CRLF y reescribe decenas de archivos ajenos. Formatear solo el archivo que se toca.
+- Los worktrees de subagentes (`.claude/worktrees/`) dentro del repo hacen fallar `npm run lint`; retirarlos al terminar.
+- Abierto: autorizaciones de nombres en `/proyectos`, cifra «12 horas a 30 minutos», productos Bizagi, teléfono/WhatsApp, `datos@arenait.co`. Detalle en `PLAN-SALIDA-PRODUCCION.md`.
+
 ## Nota 16/12/2026 — Entornos separados
 
 - El dataset de Sanity sale de `PUBLIC_SANITY_DATASET` (variable de compilación; sin definir = `production`) a través de `src/lib/sanityEnv.ts`, que usan `astro.config.mjs`, `sanityWriteClient.ts` y `sanity.config.ts`. Producción (`arenait`, rama `main`) usa `production`; el Worker de pruebas (`arenait-dev`, rama `desarrollo`) usará `development`. En entornos no productivos el aviso al dueño lleva `[DEV]`. `verify-live.mjs` acepta `--dataset=<nombre>`. El CI corre en `main` y `desarrollo`. Plan y pasos: `PLAN-SALIDA-PRODUCCION.md`, sección 6.4.

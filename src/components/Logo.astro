@@ -35,6 +35,6 @@ const Tag = link ? 'a' : 'div';
     alt={link ? '' : 'Arena IT'}
     class={`${heightClass} w-auto max-w-none`}
     decoding="async"
-    fetchpriority={size === 'header' ? 'high' : undefined}
+    fetchpriority={size === 'header' && link ? 'high' : undefined}
   />
 </Tag>

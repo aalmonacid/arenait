@@ -14,6 +14,16 @@
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Archivos con hash en el nombre (salida de Astro): inmutables.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Sin hash en el nombre: caché de un día para que un cambio se refleje pronto.
+/images/*
+  Cache-Control: public, max-age=86400
+/og-*
+  Cache-Control: public, max-age=86400
+
 # Sin efecto hoy: /admin lo responde el Worker (ver src/middleware.ts). Se deja
 # por si algún día el Studio se sirviera como archivo estático.
 /admin

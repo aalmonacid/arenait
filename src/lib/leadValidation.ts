@@ -37,7 +37,18 @@ const ALLOWED_SOURCES = new Set(['lead-capture-form']);
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export interface Lead {
+/** Topes de los campos opcionales de atribución (E-3). */
+export const ATTRIBUTION_LIMITS = {
+  pageOrigin: 200,
+  referrerHost: 120,
+  utmSource: 100,
+  utmMedium: 100,
+  utmCampaign: 100,
+} as const;
+
+export type Attribution = Partial<Record<keyof typeof ATTRIBUTION_LIMITS, string>>;
+
+export interface Lead extends Attribution {
   fullName: string;
   company: string;
   corporateEmail: string;
@@ -83,6 +94,35 @@ function clean(value: unknown): string {
  */
 function cleanLine(value: unknown): string {
   return clean(value).replace(/\s+/g, ' ');
+}
+
+// Host: etiquetas alfanuméricas con guiones separadas por puntos (sin puerto, ruta ni usuario).
+const HOST_RE =
+  /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/i;
+
+/**
+ * Atribución opcional: nunca rechaza el lead. Un valor no válido se descarta y
+ * uno demasiado largo se recorta. Solo path del sitio, host del referrer y utm.
+ */
+export function sanitizeAttribution(raw: Record<string, unknown>): Attribution {
+  const out: Attribution = {};
+
+  const path = cleanLine(raw.pageOrigin).replace(/\s/g, '');
+  // Solo ruta del sitio: empieza por «/» (no «//», que sería un host) y sin HTML.
+  if (path.startsWith('/') && !path.startsWith('//') && !/[<>"'`]/.test(path)) {
+    out.pageOrigin = path.slice(0, ATTRIBUTION_LIMITS.pageOrigin);
+  }
+
+  const host = cleanLine(raw.referrerHost).toLowerCase();
+  if (host.length <= ATTRIBUTION_LIMITS.referrerHost && HOST_RE.test(host)) {
+    out.referrerHost = host;
+  }
+
+  for (const key of ['utmSource', 'utmMedium', 'utmCampaign'] as const) {
+    const value = cleanLine(raw[key]).replace(/[<>"'`]/g, '');
+    if (value) out[key] = value.slice(0, ATTRIBUTION_LIMITS[key]).trim();
+  }
+  return out;
 }
 
 const FIELD_LABELS: Record<keyof typeof LIMITS, string> = {
@@ -158,7 +198,7 @@ export function validateLead(body: unknown): LeadValidation {
 
   return {
     kind: 'ok',
-    lead: { ...fields, source, policyAccepted: true },
+    lead: { ...fields, ...sanitizeAttribution(raw), source, policyAccepted: true },
     sendCopy: raw.sendCopy === true,
     captchaToken: clean(raw.turnstileToken).slice(0, MAX_CAPTCHA_TOKEN),
   };

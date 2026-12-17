@@ -50,7 +50,7 @@ const structuredData = [
     publisherName: settings.siteName,
     publisherUrl: siteOrigin,
     url: postUrl,
-    image: cover?.src,
+    image: cover?.src ?? absoluteUrl(siteOrigin, '/og-default.png'),
   }),
   breadcrumbSchema([
     { name: 'Inicio', url: absoluteUrl(siteOrigin, '/') },
@@ -65,6 +65,9 @@ const structuredData = [
   description={post.description}
   ogType="article"
   ogImage={cover?.src}
+  ogImageWidth={cover?.width}
+  ogImageHeight={cover?.height}
+  ogImageAlt={cover?.alt}
   structuredData={structuredData}
 >
   <article class="bg-white">
