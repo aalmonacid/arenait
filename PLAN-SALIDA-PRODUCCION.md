@@ -204,6 +204,8 @@ El código ya lee el dataset de `PUBLIC_SANITY_DATASET` (sin definir = `producti
 
 > **8. Cookies y medición.** Este sitio usa únicamente cookies propias esenciales, necesarias para su funcionamiento básico. Para entender cuántas personas visitan el sitio y cómo se comporta, usamos Cloudflare Web Analytics, que mide visitas y rendimiento de forma agregada, no usa cookies ni almacenamiento local en tu dispositivo y no te identifica individualmente. No usamos cookies de publicidad ni de seguimiento entre sitios. Si incorporamos otra herramienta que use cookies no esenciales, actualizaremos esta sección antes de activarla y te pediremos tu autorización.
 
+**Atribución entre páginas (17/12/2026):** los `utm_*` y el host de procedencia se conservan en el `sessionStorage` de la pestaña desde la página de llegada hasta el envío del formulario (`public/scripts/attribution.js`). Son solo datos de campaña, sin datos personales, y se borran al cerrar la pestaña. **Pendiente de jurídico (antes del corte):** confirmar que la sección 8 de la v1.3 («no usa cookies ni almacenamiento local en tu dispositivo», dicho de Cloudflare Web Analytics) no requiere mencionar este almacenamiento propio de sesión; si lo pide, añadir a la sección 8: «Para saber por qué campaña o sitio llegaste a nosotros, guardamos de forma temporal en tu navegador, solo mientras dura tu visita, el nombre de la campaña y el sitio de procedencia, sin datos que te identifiquen. Se borra al cerrar la pestaña.»
+
 ### Resultado del lote del 17/12/2026 (ítems de Claude)
 
 Trabajado en ramas aparte por subagentes, integrado en `mejoras/salida` y publicado en `desarrollo` (`5a98f0e`, más el e2e de atribución). **Nada de esto está en `main` ni en producción.**
