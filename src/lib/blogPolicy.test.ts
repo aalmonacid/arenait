@@ -117,10 +117,26 @@ describe('política: versión vigente', () => {
     expect(selectCurrentPolicy(list, '2026-11-21')?.version).toBe('1.1');
   });
 
+  it('la v1.3 solo cambia la sección 8 y no rige antes del 22/12/2026', () => {
+    const list = pickPolicies([], fallbackPrivacyPolicies);
+    const v12 = list.find((p) => p.version === '1.2')!;
+    const v13 = list.find((p) => p.version === '1.3')!;
+    expect(v13.responsible).toEqual(v12.responsible);
+    expect(v13.sections).toHaveLength(v12.sections.length);
+    const changed = v13.sections.filter(
+      (s, i) => JSON.stringify(s) !== JSON.stringify(v12.sections[i]),
+    );
+    expect(changed.map((s) => s.anchor)).toEqual(['cookies']);
+    expect(changed[0].title).toBe('8. Cookies y medición');
+    expect(JSON.stringify(changed[0])).toContain('Cloudflare Web Analytics');
+    expect(selectCurrentPolicy(list, '2026-12-21')?.version).toBe('1.2');
+    expect(selectCurrentPolicy(list, '2026-12-22')?.version).toBe('1.3');
+  });
+
   it('pickPolicies: todo o nada, descarta incompletas y repetidas', () => {
-    expect(pickPolicies([], fallbackPrivacyPolicies)).toHaveLength(2);
+    expect(pickPolicies([], fallbackPrivacyPolicies)).toHaveLength(3);
     const incompleta = { version: '9.9', effectiveDate: '2026-12-01', sections: [] };
-    expect(pickPolicies([incompleta], fallbackPrivacyPolicies)[0].version).toBe('1.2');
+    expect(pickPolicies([incompleta], fallbackPrivacyPolicies)[0].version).toBe('1.3');
     const result = pickPolicies(
       [policy('2.0', '2026-12-01'), policy('2.0', '2026-12-05'), policy('1.0', '2026-01-01')],
       fallbackPrivacyPolicies,
