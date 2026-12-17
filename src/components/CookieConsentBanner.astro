@@ -59,7 +59,7 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN);
   </div>
 </div>
 
-<!-- El script vive en /public/scripts/ (no inline aquí ni como módulo de
+{/* El script vive en /public/scripts/ (no inline aquí ni como módulo de
      src/lib) porque la CSP del sitio bloquea scripts inline en producción
-     — ver el comentario en /scripts/consent.js y CONTEXT.md §5. -->
+     — ver el comentario en /scripts/consent.js y CONTEXT.md §5. */}
 <script type="module" src="/scripts/cookie-consent.js" is:inline></script>

@@ -204,6 +204,45 @@ test.describe('Formulario de contacto', () => {
       expect(body).not.toHaveProperty('utmMedium');
       expect(body.utmCampaign).toBe('ok');
     });
+
+    test('conserva la campaña de la página de llegada al navegar hasta /contacto', async ({
+      page,
+    }) => {
+      await page.goto('/?utm_source=linkedin&utm_medium=social&utm_campaign=dia-d', {
+        referer: 'https://www.linkedin.com/feed/secreto',
+      });
+      await page.goto('/servicios');
+      await openForm(page);
+      const body = await submitAndCapture(page);
+
+      expect(body).toMatchObject({
+        pageOrigin: '/contacto',
+        referrerHost: 'www.linkedin.com',
+        utmSource: 'linkedin',
+        utmMedium: 'social',
+        utmCampaign: 'dia-d',
+      });
+      expect(JSON.stringify(body)).not.toContain('secreto');
+    });
+
+    test('una llegada nueva desde otro sitio reemplaza la campaña anterior', async ({ page }) => {
+      await page.goto('/?utm_source=vieja&utm_campaign=vieja');
+      await page.goto('/servicios', { referer: 'https://www.bing.com/search?q=x' });
+      await openForm(page);
+      const body = await submitAndCapture(page);
+
+      expect(body.referrerHost).toBe('www.bing.com');
+      expect(body).not.toHaveProperty('utmSource');
+      expect(body).not.toHaveProperty('utmCampaign');
+    });
+
+    test('los utm de la propia URL de /contacto mandan sobre lo guardado', async ({ page }) => {
+      await page.goto('/?utm_source=guardada');
+      await openForm(page, '/contacto?utm_source=directa');
+      const body = await submitAndCapture(page);
+
+      expect(body.utmSource).toBe('directa');
+    });
   });
 
   for (const scenario of [

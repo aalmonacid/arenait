@@ -36,7 +36,8 @@
     "seed:content": "node scripts/seed-content.mjs",
     "verify:live": "node scripts/verify-live.mjs",
     "og:generate": "node scripts/og/generate-og.mjs",
-    "portafolio:generate": "node scripts/portafolio/build.mjs"
+    "portafolio:generate": "node scripts/portafolio/build.mjs",
+    "images:logo": "node scripts/make-logo-sizes.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

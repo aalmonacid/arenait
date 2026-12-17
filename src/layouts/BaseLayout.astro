@@ -97,15 +97,15 @@ const isActive = (href: string) => canonicalPath === href || canonicalPath.start
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
 
-    <!-- Indexación controlada por variable de entorno: mientras
+    {/* Indexación controlada por variable de entorno: mientras
          PUBLIC_ALLOW_INDEXING no sea 'true' (dev.arenait.co, previews) el sitio
          se marca noindex. Para el lanzamiento NO hay que tocar código: basta
          definir PUBLIC_ALLOW_INDEXING=true en las variables de compilación de Cloudflare del
          entorno de producción y volver a desplegar. Ver PLAN-PRODUCCION.md.
-         Las páginas que reciben `noindex` (404) quedan fuera aunque se lance. -->
+         Las páginas que reciben `noindex` (404) quedan fuera aunque se lance. */}
     {!allowIndexing && <meta name="robots" content="noindex, nofollow" />}
 
-    <!-- OpenGraph. Las imágenes OG son archivos estáticos 1200x630 en /public. -->
+    {/* OpenGraph. Las imágenes OG son archivos estáticos 1200x630 en /public. */}
     <meta property="og:title" content={`${title} | ${siteName}`} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content={ogType} />
@@ -117,13 +117,13 @@ const isActive = (href: string) => canonicalPath === href || canonicalPath.start
     {imgHeight && <meta property="og:image:height" content={String(imgHeight)} />}
     <meta property="og:image:alt" content={imageAlt} />
 
-    <!-- Tipografía: Plus Jakarta Sans, decisión formal del cliente (2026-09-04)
+    {/* Tipografía: Plus Jakarta Sans, decisión formal del cliente (2026-09-04)
          de usar tipografía libre en vez de licenciar Codec Pro (AGENTS.md).
          Autoalojada desde 12/11/2026 (public/fonts, variable 200-800, licencia OFL):
          elimina la dependencia de Google Fonts (privacidad, un origen menos en la
          CSP) y permite precargar la fuente para que el titular no cambie de
          tipografía después de pintar (CLS medido 0.207 en el home móvil con la
-         carga tardía anterior). El @font-face vive en src/styles/global.css. -->
+         carga tardía anterior). El @font-face vive en src/styles/global.css. */}
     <link
       rel="preload"
       as="font"
@@ -132,7 +132,7 @@ const isActive = (href: string) => canonicalPath === href || canonicalPath.start
       crossorigin
     />
 
-    <!-- Twitter -->
+    {/* Twitter */}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={`${title} | ${siteName}`} />
     <meta name="twitter:description" content={description} />
@@ -151,22 +151,22 @@ const isActive = (href: string) => canonicalPath === href || canonicalPath.start
     }
   </head>
   <body class="min-h-screen flex flex-col">
-    <!-- Enlace de salto (WCAG 2.4.1): invisible hasta recibir foco con Tab. -->
+    {/* Enlace de salto (WCAG 2.4.1): invisible hasta recibir foco con Tab. */}
     <a
       href="#main"
       class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:bg-accent focus:px-5 focus:py-3 focus:text-sm focus:font-extrabold focus:uppercase focus:tracking-label focus:text-neutral-900 focus:outline focus:outline-4 focus:outline-offset-2 focus:outline-interactive"
       >Saltar al contenido</a
     >
 
-    <!-- El aviso de cookies va al inicio del DOM (no al final): así quien navega con
-         teclado o lector de pantalla lo encuentra antes de recorrer toda la página. -->
+    {/* El aviso de cookies va al inicio del DOM (no al final): así quien navega con
+         teclado o lector de pantalla lo encuentra antes de recorrer toda la página. */}
     <CookieConsentBanner />
 
     <header class="bg-white border-b-2 border-neutral-200 py-6 px-4 md:px-8">
       <div class="max-w-7xl mx-auto flex justify-between items-center">
         <Logo variant="light" size="header" />
-        <!-- El menú de escritorio aparece desde lg (1024 px): entre 768 y 1000 px
-             no cabían logo, enlaces y botón en una sola fila. -->
+        {/* El menú de escritorio aparece desde lg (1024 px): entre 768 y 1000 px
+             no cabían logo, enlaces y botón en una sola fila. */}
         <nav class="hidden lg:flex items-center gap-8" aria-label="Navegación principal">
           {
             NAV_ITEMS.map((item) => (
@@ -187,12 +187,12 @@ const isActive = (href: string) => canonicalPath === href || canonicalPath.start
           </Button>
         </nav>
 
-        <!-- Menú mobile (Épica J). Trigger de 44x44 visible solo debajo de lg;
+        {/* Menú mobile (Épica J). Trigger de 44x44 visible solo debajo de lg;
              el overlay de abajo cubre toda la pantalla (z-70, por encima del
              banner de cookies z-60 y WhatsApp z-50) así que el header original no
              necesita alternar su propio ícono — el botón de cerrar vive dentro
              del overlay. Lógica de apertura/cierre/foco/Escape en
-             /public/scripts/mobile-menu.js (nunca inline, ver CONTEXT.md §5). -->
+             /public/scripts/mobile-menu.js (nunca inline, ver CONTEXT.md §5). */}
         <button
           id="mobile-menu-trigger"
           type="button"
@@ -285,7 +285,7 @@ const isActive = (href: string) => canonicalPath === href || canonicalPath.start
           }
         </nav>
       </div>
-      <!-- Bugfix (auditoría 2026-09-04, Épica K): text-neutral-400 medía ~3.46:1
+      {/* Bugfix (auditoría 2026-09-04, Épica K): text-neutral-400 medía ~3.46:1
            contra bg-secondary (#294E6C), falla AA (4.5:1). neutral-400 no está
            definido en tailwind.config.mjs (cae al gris genérico de Tailwind, no un
            token de marca) — se reemplaza por neutral-200, ya en uso en este mismo
@@ -293,7 +293,7 @@ const isActive = (href: string) => canonicalPath === href || canonicalPath.start
            medido ~7.10:1 contra #294E6C (relative luminance: L_bg≈0.0700,
            L_neutral-200≈0.8018 ⇒ (0.8018+0.05)/(0.0700+0.05)≈7.10:1) — cumple
            AAA (7:1). El rol "de-enfatizado" se conserva por tamaño (text-sm),
-           no por un tono más apagado que ya no cabía dentro de AAA. -->
+           no por un tono más apagado que ya no cabía dentro de AAA. */}
       <div
         class="max-w-7xl mx-auto mt-12 pt-8 border-t border-white/40 text-sm text-neutral-200 flex flex-col md:flex-row md:items-center md:justify-between gap-2"
       >
@@ -309,6 +309,7 @@ const isActive = (href: string) => canonicalPath === href || canonicalPath.start
 
     <WhatsAppButton />
 
+    <script type="module" src="/scripts/attribution.js" is:inline></script>
     <script type="module" src="/scripts/mobile-menu.js" is:inline></script>
     {
       analyticsToken && (

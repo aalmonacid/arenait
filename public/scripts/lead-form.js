@@ -62,9 +62,36 @@ if (serviceOfInterestInput) {
 
 /* ---------- Atribución (sin datos personales) ---------- */
 
-/** Solo ruta del sitio, host del referrer (sin ruta ni query) y parámetros utm_*. */
+/**
+ * Campaña y procedencia guardadas por /scripts/attribution.js al llegar al sitio
+ * (sessionStorage de la pestaña). Se usan cuando /contacto se abre navegando desde
+ * otra página, sin utm_* ni referrer externo propios.
+ */
+const ATTRIBUTION_KEY = 'arenait:atribucion';
+function storedAttribution() {
+  try {
+    const data = JSON.parse(sessionStorage.getItem(ATTRIBUTION_KEY) ?? 'null');
+    if (!data || typeof data !== 'object') return {};
+    const out = {};
+    for (const key of ['referrerHost', 'utmSource', 'utmMedium', 'utmCampaign']) {
+      if (typeof data[key] === 'string' && data[key].trim())
+        out[key] = data[key].trim().slice(0, 100);
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
 function collectAttribution() {
-  const out = { pageOrigin: window.location.pathname };
+  const current = currentAttribution();
+  const source = Object.keys(current).length ? current : storedAttribution();
+  return { pageOrigin: window.location.pathname, ...source };
+}
+
+/** Host del referrer externo (sin ruta ni query) y parámetros utm_* de la URL actual. */
+function currentAttribution() {
+  const out = {};
   try {
     if (document.referrer) {
       const host = new URL(document.referrer).hostname;
