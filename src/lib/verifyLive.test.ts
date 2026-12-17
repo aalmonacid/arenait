@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 // Script .mjs sin tipos: se importa de forma dinámica como objeto genérico.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -5,13 +6,21 @@ const v: Record<string, any> = await import('../../scripts/verify-live.mjs');
 
 describe('verify-live: funciones puras', () => {
   it('parseCsp / cspUnsafeInline', () => {
-    expect(v.cspUnsafeInline("default-src 'self'; script-src 'self'; style-src 'self'")).toEqual([]);
-    expect(v.cspUnsafeInline("script-src 'self' 'unsafe-inline'; style-src 'self'")).toEqual(['script-src']);
+    expect(v.cspUnsafeInline("default-src 'self'; script-src 'self'; style-src 'self'")).toEqual(
+      [],
+    );
+    expect(v.cspUnsafeInline("script-src 'self' 'unsafe-inline'; style-src 'self'")).toEqual([
+      'script-src',
+    ]);
   });
 
   it('missingSecurityHeaders', () => {
     const h = new Headers({ 'Strict-Transport-Security': 'x', 'X-Frame-Options': 'DENY' });
-    expect(v.missingSecurityHeaders(h)).toEqual(['x-content-type-options', 'referrer-policy', 'permissions-policy']);
+    expect(v.missingSecurityHeaders(h)).toEqual([
+      'x-content-type-options',
+      'referrer-policy',
+      'permissions-policy',
+    ]);
   });
 
   it('extractMeta', () => {
@@ -31,17 +40,28 @@ describe('verify-live: funciones puras', () => {
   });
 
   it('findStyleAttributes', () => {
-    expect(v.findStyleAttributes('<div style="color:red">x</div><p class="a">y</p>')).toHaveLength(1);
-    expect(v.findStyleAttributes('<p class="a">y</p><script>"style=\'x\'"</script>')).toHaveLength(0);
+    expect(v.findStyleAttributes('<div style="color:red">x</div><p class="a">y</p>')).toHaveLength(
+      1,
+    );
+    expect(v.findStyleAttributes('<p class="a">y</p><script>"style=\'x\'"</script>')).toHaveLength(
+      0,
+    );
   });
 
   it('sitemap y origen', () => {
-    expect(v.parseSitemapLocs('<loc>https://a.co/x</loc><loc> https://a.co/y </loc>')).toEqual(['https://a.co/x', 'https://a.co/y']);
-    expect(v.swapOrigin('https://arenait.co/nosotros/', 'https://dev.arenait.co')).toBe('https://dev.arenait.co/nosotros/');
+    expect(v.parseSitemapLocs('<loc>https://a.co/x</loc><loc> https://a.co/y </loc>')).toEqual([
+      'https://a.co/x',
+      'https://a.co/y',
+    ]);
+    expect(v.swapOrigin('https://arenait.co/nosotros/', 'https://dev.arenait.co')).toBe(
+      'https://dev.arenait.co/nosotros/',
+    );
   });
 
   it('versiones de política', () => {
-    expect(v.extractPolicyVersion('<p>Versión 1.2 — Última actualización: 20/11/2026</p>')).toBe('1.2');
+    expect(v.extractPolicyVersion('<p>Versión 1.2 — Última actualización: 20/11/2026</p>')).toBe(
+      '1.2',
+    );
     expect(v.extractFormPolicyVersion('<form data-policy-version="1.2" novalidate>')).toBe('1.2');
   });
 
@@ -60,5 +80,44 @@ describe('verify-live: funciones puras', () => {
     const prod = v.createReporter(true, quiet);
     prod.check(false, 'ok', 'mal', { devExpected: true });
     expect(prod.counts).toMatchObject({ warn: 0, fail: 1 });
+  });
+  it('isPermanentRedirectTo: 301/308 de un salto al destino exacto (ruta y query)', () => {
+    const o = 'https://arenait.co';
+    expect(v.isPermanentRedirectTo(301, 'https://arenait.co/servicios', o, '/servicios')).toBe(
+      true,
+    );
+    expect(v.isPermanentRedirectTo(308, '/servicios', o, '/servicios')).toBe(true);
+    expect(
+      v.isPermanentRedirectTo(
+        301,
+        'https://arenait.co/contacto?utm_source=a',
+        o,
+        '/contacto?utm_source=a',
+      ),
+    ).toBe(true);
+    // Pierde la query, no es 301/308, sin Location o destino distinto.
+    expect(
+      v.isPermanentRedirectTo(301, 'https://arenait.co/contacto', o, '/contacto?utm_source=a'),
+    ).toBe(false);
+    expect(v.isPermanentRedirectTo(302, '/servicios', o, '/servicios')).toBe(false);
+    expect(v.isPermanentRedirectTo(307, '/servicios', o, '/servicios')).toBe(false);
+    expect(v.isPermanentRedirectTo(301, '', o, '/servicios')).toBe(false);
+    expect(v.isPermanentRedirectTo(301, 'https://www.arenait.co/servicios', o, '/servicios')).toBe(
+      false,
+    );
+  });
+
+  it('LEGACY_REDIRECTS coincide con public/_redirects', () => {
+    const rules = readFileSync('public/_redirects', 'utf8')
+      .split(/\r?\n/)
+      .map((l) => l.trim().split(/\s+/))
+      .filter((p) => p.length === 3 && p[2] === '301');
+    for (const [from, to] of v.LEGACY_REDIRECTS) {
+      // `/index`, `/experiencia` y `/alianzas` también pueden resolverse por regla propia.
+      expect(
+        rules.some((r) => r[0] === from && r[1] === to),
+        `${from} → ${to}`,
+      ).toBe(true);
+    }
   });
 });

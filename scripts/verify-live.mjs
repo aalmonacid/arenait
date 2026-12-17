@@ -37,7 +37,8 @@ export const EXPECTED_SERVICE_COUNT = 13;
 /** Normaliza una lista de pares [nombre, valor] (o un Headers) a un objeto en minúsculas. */
 export function parseHeaders(input) {
   const out = {};
-  const entries = typeof input?.entries === 'function' ? [...input.entries()] : Object.entries(input ?? {});
+  const entries =
+    typeof input?.entries === 'function' ? [...input.entries()] : Object.entries(input ?? {});
   for (const [k, v] of entries) out[String(k).toLowerCase()] = String(v);
   return out;
 }
@@ -161,6 +162,31 @@ export function isNoindex(robots) {
   return /noindex/i.test(robots ?? '');
 }
 
+/** URLs del sitio anterior (GitHub Pages) y su destino nuevo; deben coincidir con public/_redirects. */
+export const LEGACY_REDIRECTS = [
+  ['/index.html', '/'],
+  ['/index', '/'],
+  ['/nosotros.html', '/nosotros'],
+  ['/servicios.html', '/servicios'],
+  ['/contacto.html', '/contacto'],
+  ['/experiencia.html', '/proyectos'],
+  ['/experiencia', '/proyectos'],
+  ['/alianzas.html', '/nosotros'],
+  ['/alianzas', '/nosotros'],
+  ['/casos-de-estudio', '/proyectos'],
+];
+
+/** ¿Es una redirección permanente de un solo salto hacia `dest` (ruta y query) dentro de `origin`? */
+export function isPermanentRedirectTo(status, location, origin, dest) {
+  if (status !== 301 && status !== 308) return false;
+  if (!location) return false;
+  try {
+    return new URL(location, origin).toString() === new URL(dest, origin).toString();
+  } catch {
+    return false;
+  }
+}
+
 // ---------- Ejecución ----------
 
 const ICON = { ok: '✔', fail: '✘', warn: '⚠', info: 'ℹ' };
@@ -209,7 +235,10 @@ async function main() {
   const prod = args.includes('--prod');
   const dsArg = args.find((a) => a.startsWith('--dataset='));
   const dataset = dsArg ? dsArg.slice('--dataset='.length) : 'production';
-  const base = (args.find((a) => !a.startsWith('--')) ?? 'https://dev.arenait.co').replace(/\/$/, '');
+  const base = (args.find((a) => !a.startsWith('--')) ?? 'https://dev.arenait.co').replace(
+    /\/$/,
+    '',
+  );
   const r = createReporter(prod);
   console.log(
     `Verificando ${base} (${prod ? 'PRODUCCIÓN' : 'dev: hallazgos propios de dev salen como ⚠'}) · dataset ${dataset}`,
@@ -239,7 +268,11 @@ async function main() {
   }
   try {
     const res = await get(base, '/ruta-que-no-existe-verify-live');
-    r.check(res.status === 404, '/ruta-que-no-existe → 404', `/ruta inexistente → ${res.status} (se esperaba 404)`);
+    r.check(
+      res.status === 404,
+      '/ruta-que-no-existe → 404',
+      `/ruta inexistente → ${res.status} (se esperaba 404)`,
+    );
   } catch (e) {
     r.fail(`404: error de red: ${e.message}`);
   }
@@ -268,23 +301,55 @@ async function main() {
   const home = await get(base, '/');
   const hh = parseHeaders(home.headers);
   const missing = missingSecurityHeaders(hh);
-  r.check(!missing.length, 'Cabeceras de seguridad base en /', `Faltan en /: ${missing.join(', ')}`);
-  r.check(!!hh['content-security-policy'], 'Content-Security-Policy presente en /', 'Falta Content-Security-Policy en /');
+  r.check(
+    !missing.length,
+    'Cabeceras de seguridad base en /',
+    `Faltan en /: ${missing.join(', ')}`,
+  );
+  r.check(
+    !!hh['content-security-policy'],
+    'Content-Security-Policy presente en /',
+    'Falta Content-Security-Policy en /',
+  );
   const unsafe = cspUnsafeInline(hh['content-security-policy']);
-  r.check(!unsafe.length, "CSP sin 'unsafe-inline' en script-src/style-src", `CSP con 'unsafe-inline' en: ${unsafe.join(', ')}`);
+  r.check(
+    !unsafe.length,
+    "CSP sin 'unsafe-inline' en script-src/style-src",
+    `CSP con 'unsafe-inline' en: ${unsafe.join(', ')}`,
+  );
 
   for (const p of ['/admin', '/api/leads']) {
     try {
       const res = await get(base, p);
       const h = parseHeaders(res.headers);
       const miss = missingSecurityHeaders(h);
-      r.check(!miss.length, `${p} (${res.status}) cabeceras base`, `${p} (${res.status}) sin: ${miss.join(', ')}`);
-      r.check(h['cache-control'] === 'no-store', `${p} Cache-Control: no-store`, `${p} Cache-Control = ${h['cache-control']}`);
-      r.check(/noindex/i.test(h['x-robots-tag'] ?? ''), `${p} X-Robots-Tag noindex`, `${p} sin X-Robots-Tag noindex`);
+      r.check(
+        !miss.length,
+        `${p} (${res.status}) cabeceras base`,
+        `${p} (${res.status}) sin: ${miss.join(', ')}`,
+      );
+      r.check(
+        h['cache-control'] === 'no-store',
+        `${p} Cache-Control: no-store`,
+        `${p} Cache-Control = ${h['cache-control']}`,
+      );
+      r.check(
+        /noindex/i.test(h['x-robots-tag'] ?? ''),
+        `${p} X-Robots-Tag noindex`,
+        `${p} sin X-Robots-Tag noindex`,
+      );
       if (p === '/admin') {
-        r.check(!!h['content-security-policy-report-only'], '/admin CSP en modo solo reporte', '/admin sin Content-Security-Policy-Report-Only');
+        r.check(
+          !!h['content-security-policy-report-only'],
+          '/admin CSP en modo solo reporte',
+          '/admin sin Content-Security-Policy-Report-Only',
+        );
       } else {
-        r.check(/default-src 'none'/.test(h['content-security-policy'] ?? ''), "/api CSP default-src 'none'", '/api sin CSP default-src \'none\'');
+        r.check(
+          /default-src 'none'/.test(h['content-security-policy'] ?? ''),
+          "/api CSP default-src 'none'",
+          "/api sin CSP default-src 'none'",
+        );
       }
     } catch (e) {
       r.fail(`${p}: error de red: ${e.message}`);
@@ -299,7 +364,11 @@ async function main() {
     if (p === '/contacto') contactoHtml = body;
     const m = extractMeta(body);
     r.check(!!m.title, `${p} <title>: ${m.title}`, `${p} sin <title>`);
-    r.check(!!m.description, `${p} meta description (${m.description?.length} car.)`, `${p} sin meta description`);
+    r.check(
+      !!m.description,
+      `${p} meta description (${m.description?.length} car.)`,
+      `${p} sin meta description`,
+    );
     r.check(!!m.canonical, `${p} canonical: ${m.canonical}`, `${p} sin canonical`);
     if (m.canonical) {
       // En producción el canonical debe ser el apex; en dev (Worker propio con su
@@ -315,7 +384,11 @@ async function main() {
       try {
         const res = await get(base, swapOrigin(m.ogImage, base), { redirect: 'follow' });
         const ct = res.headers.get('content-type') ?? '';
-        r.check(res.status === 200 && ct.startsWith('image/'), `${p} og:image 200 ${ct} (${m.ogImage})`, `${p} og:image ${res.status} ${ct} (${m.ogImage})`);
+        r.check(
+          res.status === 200 && ct.startsWith('image/'),
+          `${p} og:image 200 ${ct} (${m.ogImage})`,
+          `${p} og:image ${res.status} ${ct} (${m.ogImage})`,
+        );
       } catch (e) {
         r.fail(`${p} og:image error de red: ${e.message}`);
       }
@@ -323,18 +396,44 @@ async function main() {
       r.fail(`${p} sin og:image`);
     }
     if (prod) {
-      r.check(!isNoindex(m.robots), `${p} indexable (robots: ${m.robots ?? 'sin meta'})`, `${p} con noindex en producción (${m.robots})`);
+      r.check(
+        !isNoindex(m.robots),
+        `${p} indexable (robots: ${m.robots ?? 'sin meta'})`,
+        `${p} con noindex en producción (${m.robots})`,
+      );
     } else {
-      r.check(isNoindex(m.robots), `${p} noindex (esperado en dev)`, `${p} NO es noindex en dev (robots: ${m.robots ?? 'sin meta'})`);
+      r.check(
+        isNoindex(m.robots),
+        `${p} noindex (esperado en dev)`,
+        `${p} NO es noindex en dev (robots: ${m.robots ?? 'sin meta'})`,
+      );
     }
     const inline = findInlineScripts(body);
-    r.check(!inline.length, `${p} sin <script> en línea`, `${p} con ${inline.length} <script> en línea: ${inline.join(' | ')}`);
+    r.check(
+      !inline.length,
+      `${p} sin <script> en línea`,
+      `${p} con ${inline.length} <script> en línea: ${inline.join(' | ')}`,
+    );
     const styles = findStyleAttributes(body);
-    r.check(!styles.length, `${p} sin atributos style=""`, `${p} con ${styles.length} style="": ${styles.slice(0, 3).join(' | ')}`);
+    r.check(
+      !styles.length,
+      `${p} sin atributos style=""`,
+      `${p} con ${styles.length} style="": ${styles.slice(0, 3).join(' | ')}`,
+    );
   }
   const { body: robotsTxt } = await text(base, '/robots.txt');
-  if (prod) r.check(!robotsBlocksAll(robotsTxt), 'robots.txt sin Disallow: /', 'robots.txt con Disallow: / en producción');
-  else r.check(robotsBlocksAll(robotsTxt), 'robots.txt con Disallow: / (esperado en dev)', 'robots.txt no bloquea en dev');
+  if (prod)
+    r.check(
+      !robotsBlocksAll(robotsTxt),
+      'robots.txt sin Disallow: /',
+      'robots.txt con Disallow: / en producción',
+    );
+  else
+    r.check(
+      robotsBlocksAll(robotsTxt),
+      'robots.txt con Disallow: / (esperado en dev)',
+      'robots.txt no bloquea en dev',
+    );
 
   // 4) Sitemap
   r.section('4. Sitemap');
@@ -354,8 +453,14 @@ async function main() {
       `Dominio del sitemap = canonical (${sitemapExpected})`,
       `Dominio del sitemap (${origins.join(', ')}) difiere del canonical (${sitemapExpected})`,
     );
-    const bad = urls.filter((u) => /\/admin(\/|$)|\/politica-de-tratamiento-de-datos\/version-/.test(u));
-    r.check(!bad.length, 'Sitemap sin /admin ni /politica.../version-*', `Sitemap incluye: ${bad.join(', ')}`);
+    const bad = urls.filter((u) =>
+      /\/admin(\/|$)|\/politica-de-tratamiento-de-datos\/version-/.test(u),
+    );
+    r.check(
+      !bad.length,
+      'Sitemap sin /admin ni /politica.../version-*',
+      `Sitemap incluye: ${bad.join(', ')}`,
+    );
     for (const u of urls) {
       const path = new URL(u).pathname;
       try {
@@ -374,10 +479,27 @@ async function main() {
   const { body: polHtml } = await text(base, '/politica-de-tratamiento-de-datos');
   const polVer = extractPolicyVersion(polHtml);
   const formVer = extractFormPolicyVersion(contactoHtml);
-  r.check(!!polVer, `Versión vigente de la política: ${polVer}`, 'No se pudo extraer la versión de la política');
-  r.check(!!formVer, `/contacto data-policy-version=${formVer}`, '/contacto sin data-policy-version');
-  if (polVer && formVer) r.check(polVer === formVer, 'data-policy-version coincide con la política vigente', `data-policy-version ${formVer} ≠ política vigente ${polVer}`);
-  r.check(/datos@arenait\.co/.test(polHtml), 'datos@arenait.co en la política', 'datos@arenait.co no aparece en la política');
+  r.check(
+    !!polVer,
+    `Versión vigente de la política: ${polVer}`,
+    'No se pudo extraer la versión de la política',
+  );
+  r.check(
+    !!formVer,
+    `/contacto data-policy-version=${formVer}`,
+    '/contacto sin data-policy-version',
+  );
+  if (polVer && formVer)
+    r.check(
+      polVer === formVer,
+      'data-policy-version coincide con la política vigente',
+      `data-policy-version ${formVer} ≠ política vigente ${polVer}`,
+    );
+  r.check(
+    /datos@arenait\.co/.test(polHtml),
+    'datos@arenait.co en la política',
+    'datos@arenait.co no aparece en la política',
+  );
 
   // 6) Sanity
   r.section('6. Sanity público anónimo');
@@ -394,7 +516,11 @@ async function main() {
       { devExpected: true },
     );
     const leads = await sanity('count(*[_type=="lead"])', dataset);
-    r.check(leads === 0, 'PRIVACIDAD: count(lead) anónimo = 0', `CRÍTICO: leads visibles sin token (count = ${leads})`);
+    r.check(
+      leads === 0,
+      'PRIVACIDAD: count(lead) anónimo = 0',
+      `CRÍTICO: leads visibles sin token (count = ${leads})`,
+    );
     const pend = await sanity(
       '*[_type=="project" && authorization=="pendiente" && !(_id in path("drafts.**"))]{title}',
       dataset,
@@ -406,6 +532,75 @@ async function main() {
     );
   } catch (e) {
     r.fail(`Sanity: ${e.message}`);
+  }
+
+  // 7) Dominio final y sitio anterior (solo con --prod: en dev no aplican www ni el apex)
+  if (prod) {
+    r.section('7. Dominio final y sitio anterior');
+    const origin = new URL(base).origin;
+
+    // Cada URL del sitio anterior: un solo salto 301 y el destino responde 200.
+    for (const [p, dest] of LEGACY_REDIRECTS) {
+      try {
+        const res = await get(origin, p);
+        const loc = res.headers.get('location') ?? '';
+        r.check(
+          isPermanentRedirectTo(res.status, loc, origin, dest),
+          `${p} → 301 ${dest} (un salto)`,
+          `${p} → ${res.status} ${loc} (se esperaba 301 ${dest} en un salto)`,
+        );
+        const target = await get(origin, dest);
+        r.check(
+          target.status === 200,
+          `${dest} (destino de ${p}) → 200`,
+          `${dest} (destino de ${p}) → ${target.status}`,
+        );
+      } catch (e) {
+        r.fail(`${p}: error de red: ${e.message}`);
+      }
+    }
+
+    // www → apex conservando ruta y query.
+    const www = origin.replace('://', '://www.');
+    for (const p of ['/', '/servicios', '/contacto?utm_source=prueba&utm_medium=verify']) {
+      try {
+        const res = await fetch(new URL(p, www), { redirect: 'manual' });
+        const loc = res.headers.get('location') ?? '';
+        r.check(
+          isPermanentRedirectTo(res.status, loc, origin, p),
+          `${www}${p} → 301 ${origin}${p}`,
+          `${www}${p} → ${res.status} ${loc} (se esperaba 301 ${origin}${p})`,
+        );
+      } catch (e) {
+        r.fail(`${www}${p}: error de red: ${e.message}`);
+      }
+    }
+
+    // http → https.
+    try {
+      const res = await fetch(`${origin.replace('https://', 'http://')}/`, { redirect: 'manual' });
+      const loc = res.headers.get('location') ?? '';
+      r.check(
+        isPermanentRedirectTo(res.status, loc, origin, '/'),
+        `http://… → ${res.status} ${origin}/`,
+        `http://… → ${res.status} ${loc} (se esperaba 301/308 a ${origin}/)`,
+      );
+    } catch (e) {
+      r.fail(`http→https: error de red: ${e.message}`);
+    }
+
+    // Portafolio PDF enlazado desde el correo de acuse.
+    try {
+      const res = await get(origin, '/portafolio-arena-it.pdf');
+      const ct = res.headers.get('content-type') ?? '';
+      r.check(
+        res.status === 200 && ct.includes('pdf'),
+        `/portafolio-arena-it.pdf → 200 ${ct}`,
+        `/portafolio-arena-it.pdf → ${res.status} ${ct}`,
+      );
+    } catch (e) {
+      r.fail(`portafolio PDF: error de red: ${e.message}`);
+    }
   }
 
   const c = r.counts;
