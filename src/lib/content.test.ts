@@ -44,13 +44,20 @@ describe('respaldo de contenido: guía de estilo del cliente', () => {
     expect(json).toContain('/portafolio-arena-it.pdf');
     expect(existsSync(new URL('../../public/portafolio-arena-it.pdf', import.meta.url))).toBe(true);
     // El HTML fuente del PDF no puede traer nombres de clientes pendientes de autorización.
+    // Los nombres NO viven en el repositorio (es público): se leen del archivo local
+    // ignorado que usa `npm run seed:content`. Sin ese archivo (CI) la comprobación se omite;
+    // `verify-live` ya exige 0 proyectos publicados con autorización «pendiente».
     const source = readFileSync(
       new URL('../../scripts/portafolio/portafolio.html', import.meta.url),
       'utf8',
-    );
-    expect(source).not.toMatch(
-      /[reservado]|[reservado]|[reservado]|[reservado]|Gobernaci[oó]n|SADEP|Secretar[ií]a/,
-    );
+    ).toLowerCase();
+    const privateFile = new URL('../../scripts/seed/private/pending-projects.json', import.meta.url);
+    if (!existsSync(privateFile)) return;
+    const pending = JSON.parse(readFileSync(privateFile, 'utf8')) as { client?: unknown }[];
+    const names = (Array.isArray(pending) ? pending : [])
+      .map((p) => (typeof p.client === 'string' ? p.client.trim().toLowerCase() : ''))
+      .filter((n) => n.length >= 4);
+    for (const name of names) expect(source.includes(name), 'cliente pendiente en el portafolio').toBe(false);
   });
 });
 

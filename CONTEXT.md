@@ -142,7 +142,7 @@ _(Actualizado 2026-08-24 tras el pivote de posicionamiento — ver §1.)_
 - Ver `AGENTS.md` para reglas de diseño que debe seguir cualquier agente que edite este repo.
 - Ver `BACKLOG.md` para el plan de trabajo priorizado (reescrito el 2026-08-24 para reflejar el estado real de §4).
 
-## Nota 17/12/2026 — Lote previo a la salida (en `desarrollo`, no en `main`)
+## Nota 16/12/2026 — Lote previo a la salida (en `desarrollo`, no en `main`)
 
 - Integrado en `desarrollo` y desplegado en `dev.arenait.co`: logo nuevo en imágenes OG y portada del PDF; atribución de leads (`pageOrigin`, `referrerHost`, `utmSource`, `utmMedium`, `utmCampaign` en `schemas/lead.ts`, captura en `public/scripts/lead-form.js` con `collectAttribution()`, validación en `src/lib/leadValidation.ts`, línea «Origen» en el aviso al dueño); enlace al portafolio en el acuse (`buildCopyEmail`, sitio derivado de `PUBLIC_SITE_URL`); SEO (`@id` de Organization, `og:image:alt`, canonical de versiones de la política, `lastmod`, redirecciones `/index`, `/experiencia`, `/alianzas`, caché de imágenes). Informe de auditoría en `AUDITORIA-PRESALIDA.md`; runbook en `RUNBOOK-INCIDENTES.md`; guías en `docs/`.
 - No correr `prettier --write` masivo: el repo usa CRLF y reescribe decenas de archivos ajenos. Formatear solo el archivo que se toca.
