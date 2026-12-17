@@ -60,7 +60,7 @@
 | DEC-10 | Dueño de la aplicación y del código: **Andrés Arenas**. Implementador y administrador: **Antonio Almonacid** | Ver H-1: titularidad de repositorio y cuentas, y cesión de derechos (validar con J) |
 | DEC-11 | Solo español | Sin cambios |
 
-**Actualización 16/12/2026 (según Antonio):** el cliente aprobó por escrito salir como está (criterio 1 cubierto, pendiente de archivar el correo); la política v1.3 con la sección 8 de analítica quedó aprobada; la prueba de entrega de `datos@arenait.co` (criterio 2) se hace el 17/12/2026. Fecha de corte propuesta: martes 22/12/2026 por la mañana, con ensayo general el lunes 21/12.
+**Actualización 16/12/2026 (según Antonio):** el cliente aprobó por escrito salir como está y el correo cubre expresamente la cifra «12 horas a 30 minutos», los nombres de terceros en `/proyectos`, los productos Bizagi y el nombre y teléfono del gerente (criterio 1 cubierto; falta archivar el correo); el área jurídica aprobó la política v1.3 con la sección 8 de analítica (B-1) y validó también las obligaciones adicionales (B-3) y el texto del banner con la analítica (B-5); la prueba de entrega de `datos@arenait.co` (criterio 2) se hace el 17/12/2026. Fecha de corte propuesta: martes 22/12/2026 por la mañana, con ensayo general el lunes 21/12.
 
 **Criterios Go/No-Go (15/12/2026):** 1, 4 y 5 aprobados; 2 aprobado (política revisada; el alias `datos@arenait.co` existe, falta la prueba de entrega); 3 dev a Antonio y producción al cliente; 6 **verificado hoy** (ver abajo); 7 DNS y cómputo los administra Antonio; 8 se sale con analítica desde el minuto cero y SEO activo.
 
@@ -83,9 +83,9 @@
 
 - [x] **B-1 (J/C)** Revisión jurídica de la política de tratamiento de datos v1.2 (razón social, NIT, ciudad, canal `datos@arenait.co`, finalidades, derechos, tiempos de respuesta, cookies/analítica). Este documento no es asesoría legal; la valida el área responsable.
 - [ ] **B-2 (C)** Alias `datos@arenait.co` creado y con prueba de entrega de punta a punta; definir quién atiende las solicitudes de derechos y en qué plazo.
-- [ ] **B-3 (J/C)** Validar con el responsable jurídico si aplican obligaciones adicionales (por ejemplo registro de bases de datos ante la autoridad, aviso de privacidad, autorización en el formulario). Lo que se concluya se anota aquí.
+- [x] **B-3 (J/C)** Validar con el responsable jurídico si aplican obligaciones adicionales (por ejemplo registro de bases de datos ante la autoridad, aviso de privacidad, autorización en el formulario). Lo que se concluya se anota aquí.
 - [ ] **B-4 (CL)** Confirmar que el casillero de consentimiento del formulario enlaza a la política vigente y que `data-policy-version` coincide con la versión publicada (`verify:live` lo comprueba).
-- [ ] **B-5 (CL/J)** Banner de cookies: la redacción y las categorías deben coincidir con la analítica elegida (sección 7) y con lo que dice la política. Hoy el banner ofrece «Aceptar/Rechazar» para analítica.
+- [x] **B-5 (CL/J)** Banner de cookies: la redacción y las categorías deben coincidir con la analítica elegida (sección 7) y con lo que dice la política. Hoy el banner ofrece «Aceptar/Rechazar» para analítica.
 - [ ] **B-6 (A)** Revisar qué datos personales guarda el sistema: leads en Sanity (ID privado), correos en Resend, registros del Worker. Definir retención (cuánto tiempo se conservan leads) y quién los borra.
 - [ ] **B-7 (A)** Términos de uso: confirmar con J si el sitio necesita términos o aviso legal adicional; hoy solo existe la política de datos.
 
