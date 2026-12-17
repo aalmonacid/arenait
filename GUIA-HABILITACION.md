@@ -4,13 +4,16 @@
 
 **Orden recomendado:** 1 → 2 → 3 → 4 → 5 → 6. Los pasos de dominio e indexación (final) van al lanzamiento, no ahora.
 
+> **Dos entornos (desde 16/12/2026).** Producción: rama `main`, Worker `arenait`, dataset `production`, `arenait.co`. Pruebas: rama `desarrollo`, Worker `arenait-dev`, dataset `development`, `dev.arenait.co` (con `noindex`, sin analítica y con avisos al buzón del desarrollador). Esta guía describe producción; lo propio del entorno de pruebas está en la sección «Entorno de pruebas» al final, y el paso a paso del Día D en `RUNBOOK-DIA-D.md`.
+
 ## 1. Sanity — permitir que el panel abra (CORS)
 
 1. Entra a https://www.sanity.io/manage y abre el proyecto `xbayv7k2`.
 2. **API → CORS origins → Add CORS origin.**
 3. Origen: `https://dev.arenait.co` · marca **Allow credentials** · guarda.
-4. (Opcional, para trabajar en local) agrega `http://localhost:4321` con credenciales.
-5. Al lanzar, repite con el dominio definitivo (`https://arenait.co` o `https://www.arenait.co`).
+4. (Para trabajar en local) agrega `http://localhost:4321` y `http://localhost:3333` con credenciales.
+5. Al lanzar, repite con el dominio definitivo `https://arenait.co` (el sitio redirige `www` al dominio sin `www`).
+6. Retiro pendiente a los 30 días del lanzamiento: el origen `https://arenait.vercel.app` ya no se usa.
 
 **Prueba:** abre `https://dev.arenait.co/admin`, inicia sesión y confirma que ves el listado de tipos (Ajustes del sitio, Inicio, Servicios, Proyectos, Nosotros, Servicio, Proyecto, Testimonio, Contacto recibido, etc.). Si queda en blanco, revisa la consola del navegador: un error de CORS indica que falta este paso.
 
@@ -19,6 +22,7 @@
 1. **API → Tokens → Add API token.**
 2. Nombre: `arenait-web-write` · permiso: **Editor** (el mínimo que puede crear documentos).
 3. Copia el token **una sola vez** y guárdalo en un gestor de contraseñas. No lo pegues en chats, correos ni archivos del proyecto.
+4. El entorno de pruebas usa un token aparte (`arenait-dev-write`), para poder revocar uno sin afectar al otro. Los tokens de carga de contenido (`seed-content`) se revocan al terminar.
 
 ## 3. Cloudflare — crear el sitio y cargar variables
 
@@ -37,7 +41,9 @@ El sitio se despliega como **Worker** de Cloudflare (páginas estáticas + `/api
 | Variable | Valor |
 |---|---|
 | `TURNSTILE_SITE_KEY` | Site Key de Turnstile (paso 7); es pública |
-| `PUBLIC_SITE_URL`, `PUBLIC_ALLOW_INDEXING` | **solo al lanzar** |
+| `PUBLIC_SITE_URL`, `PUBLIC_ALLOW_INDEXING` | **solo al lanzar**: `https://arenait.co` y `true` |
+| `PUBLIC_CF_ANALYTICS_TOKEN` | **solo producción y solo el día de la salida** (paso «Al lanzar», punto 5) |
+| `PUBLIC_SANITY_DATASET` | no se define en producción (por defecto `production`); el entorno de pruebas usa `development` |
 
 4. **Secretos del Worker** (se leen al ejecutar `/api/leads`; **Settings → Variables y secretos** del Worker, fuera de Builds, tipo *Secreto*):
 
@@ -56,7 +62,7 @@ Cambiar una variable de **compilación** exige un build nuevo (**Retry build**);
 
 1. En el Worker: **Settings → Builds → Enlaces de implementación → + Agregar.** Nombre `Contenido Sanity`, rama `main`. Copia la URL al crearlo (es un secreto: quien la tenga puede forzar compilaciones).
 2. En Sanity: **API → Webhooks → Create webhook.**
-   - Nombre: `Republicar sitio` · URL: la del enlace de implementación · Dataset: `production`
+   - Nombre: `Republicar sitio` · URL: la del enlace de implementación · Dataset: `production` (el entorno de pruebas tiene su propio webhook `Deploy dev`, con su enlace y dataset `development`)
    - Eventos: **Create, Update, Delete**
    - **Filtro:** `_type in ["service", "project", "siteSettings", "homePage", "servicesPage", "aboutPage", "projectsPage", "testimonial", "post", "privacyPolicy"]` — así los contactos (`lead`) no disparan un despliegue. `post` (artículos del blog) y `privacyPolicy` (versiones de la política de datos) se agregaron el 22/11/2026: si el webhook ya existía, edita el filtro.
    - Método: POST · habilitado.
@@ -84,8 +90,8 @@ Pide a Andrés Arenas que se una al proyecto como **Editor** (Sanity → Members
 
 1. **Contactos:** envía un formulario real desde `/contacto` y comprueba que aparece como *Lead* en el panel. Revisa en Cloudflare (**Workers → Logs**) que `/api/leads` respondió `201`.
 2. **Privacidad del lead (obligatoria):** sin iniciar sesión ni usar token, abre
-   `https://xbayv7k2.api.sanity.io/v2024-01-01/data/query/production?query=*[_type=="lead"]`
-   y confirma que **no devuelve el lead**. Si lo devuelve, no publiques el formulario: hay que mover los leads a un dataset privado (avísame para ajustar el código).
+   `https://xbayv7k2.api.sanity.io/v2024-01-01/data/query/production?query=count(*[_type=="lead"])`
+   y confirma que **devuelve 0** (repite con `development`). `node scripts/verify-live.mjs <url> --prod` hace esta comprobación. Si lo devuelve, no publiques el formulario: hay que mover los leads a un dataset privado (avísame para ajustar el código).
 3. Borra el lead de prueba desde el panel.
 4. **Servicios:** en el panel edita un servicio de prueba (título, orden o destacado), pulsa **Publish** y espera a que Cloudflare redespliegue (1–2 minutos); verifica el cambio en el sitio. Crea uno nuevo y elimínalo para comprobar ambos casos.
 
@@ -93,7 +99,7 @@ Pide a Andrés Arenas que se una al proyecto como **Editor** (Sanity → Members
 
 Sin las claves el formulario funciona igual, pero sin captcha. Turnstile es gratuito y no muestra imágenes ni acertijos en la mayoría de los casos (verifica los valores vigentes en la documentación de Cloudflare).
 
-1. Cloudflare → **Turnstile → Add widget.** Nombre `arenait-contacto`. Hostnames: `dev.arenait.co` (al lanzar, agrega también el dominio definitivo y su `www`). Modo **Managed**. Crea el widget.
+1. Cloudflare → **Turnstile → Add widget.** Nombre `arenait-contacto`. Hostnames: `arenait.co` y `www.arenait.co` al lanzar (el widget de producción conserva además `dev.arenait.co` hasta separarlos). El entorno de pruebas usa su propio widget `Arena IT dev` con `dev.arenait.co` y `localhost`. Modo **Managed**. Crea el widget.
 2. Copia la **Site Key** (pública) y la **Secret Key** (secreta).
 3. Cloudflare (paso 3): `TURNSTILE_SITE_KEY` como variable de **compilación** y `TURNSTILE_SECRET_KEY` como **secreto**.
 4. **Redeploy.** La clave pública se imprime al construir el sitio, así que sin redespliegue no aparece el widget.
@@ -110,8 +116,8 @@ Sin estas variables no se envía ningún correo; el formulario sigue guardando l
 3. **API Keys → Create** con permiso solo de envío. Cópiala una vez.
 4. Cloudflare → secretos del Worker (paso 3):
    - `RESEND_API_KEY` = la clave
-   - `MAIL_FROM` = `Arena IT <contacto@arenait.co>` (el dominio debe ser el verificado)
-   - `MAIL_TO_OWNER` = el correo de Andrés Arenas, que recibe cada contacto nuevo (puedes poner el tuyo para las pruebas)
+   - `MAIL_FROM` = `Arena IT <contacto@arenait.co>` (el dominio debe ser el verificado; sin comillas, pues una carga mal formada hizo fallar el envío el 16/12/2026)
+   - `MAIL_TO_OWNER` = en producción, el correo de Andrés Arenas (`andres.arenas@arenait.co`), que recibe cada contacto nuevo; en el Worker de pruebas, el del desarrollador. El aviso incluye la línea «Origen» con la página y los parámetros UTM del contacto
 5. **Redeploy** y prueba enviando el formulario marcando la copia.
 
 Qué recibe cada quien: **el dueño** recibe el detalle completo (nombre, empresa, correo, teléfono, servicio y mensaje) y puede **responder directamente al correo**, porque la respuesta va al visitante. **El visitante** (si lo pide) recibe una copia de lo que escribió, con una nota de «si no fuiste tú, ignóralo».
@@ -150,15 +156,31 @@ El plan gratuito permite una sola regla y ventanas cortas; verifica los límites
 | Contenido | Crear / modificar / eliminar | Nota |
 |---|---|---|
 | Servicios | Sí | Ícono desde una lista; campos de orden y destacado (se recomiendan 2 destacados) |
-| Casos de estudio | Sí | Incluye subir capturas |
+| Casos de estudio | Sí | Incluye subir capturas. Un caso con cliente nombrado solo se publica con autorización escrita |
 | Testimonios | Sí | No muestran nada sin contenido |
-| Artículos del blog | No | Son archivos del proyecto |
+| Artículos del blog | Sí | Tipo «Artículo»; al publicar se recompila el sitio |
 | Guías descargables | No | Página desactivada |
 
 ## Al lanzar (no antes)
 
-1. Cloudflare: en el Worker, **Settings → Domains & Routes → Add custom domain** con el dominio definitivo (el DNS ya está en Cloudflare, se crea solo).
+0. Antes de empezar: respaldo del dataset y exportación del DNS (`docs/guias-antonio/`), y bajar el TTL 24–48 h antes.
+1. Cloudflare: en el Worker `arenait`, **Settings → Domains & Routes → Add custom domain** con `arenait.co` (el DNS ya está en Cloudflare). En las políticas de bots de IA, «Búsqueda» no debe quedar en Bloquear.
 2. Cloudflare: definir `PUBLIC_SITE_URL` y `PUBLIC_ALLOW_INDEXING=true` como variables de **compilación** y volver a desplegar.
 3. Sanity: agregar el dominio definitivo a CORS origins.
-4. Registrar el sitio en Google Search Console y enviar el mapa del sitio.
+4. Registrar el sitio en Google Search Console y enviar `sitemap-index.xml` (`docs/guias-antonio/E-5-search-console.md`). Crear la regla `www` → dominio sin `www` (`D-9-redireccion-www.md`).
 5. Cloudflare: activar **Web Analytics** del sitio (configuración manual): copiar el token y cargarlo como variable de compilación `PUBLIC_CF_ANALYTICS_TOKEN` solo en el Worker de producción. La CSP ya permite el script. Publicar antes la política v1.3 (ver `PLAN-SALIDA-PRODUCCION.md`, sección 7).
+6. Verificar: `node scripts/verify-live.mjs https://arenait.co --prod` debe dar 0 ✘.
+
+## Entorno de pruebas (`dev.arenait.co`)
+
+Se creó el 16/12/2026 para probar sin tocar producción.
+
+| Elemento | Valor |
+|---|---|
+| Worker | `arenait-dev`; despliegue con `npx wrangler deploy --config dist/server/wrangler.json --name arenait-dev` (el nombre en `wrangler.jsonc` sigue siendo `arenait`) |
+| Rama | `desarrollo` (rama de producción de ese Worker); las compilaciones de ramas de no producción están desmarcadas en ambos Workers |
+| Variables de compilación | `PUBLIC_SANITY_DATASET=development`, `PUBLIC_SITE_URL=https://dev.arenait.co`, `PUBLIC_ALLOW_INDEXING=false`, `TURNSTILE_SITE_KEY` del widget de pruebas; sin `PUBLIC_CF_ANALYTICS_TOKEN` |
+| Secretos | Los mismos cinco nombres que producción, con valores propios (token `arenait-dev-write`, widget de pruebas y `MAIL_TO_OWNER` del desarrollador) |
+| Indexación | Regla de transformación `noindex dev`: `X-Robots-Tag: noindex, nofollow` para `dev.arenait.co` |
+
+**No fusiones** el PR automático que Cloudflare abre para poner `"name": "arenait-dev"` en `wrangler.jsonc`: renombraría el Worker de producción. Si al crear el Worker aparece el error 10014 de KV, elimina el namespace huérfano del entorno de pruebas (`arenait-dev-session`) y reintenta; no toques `arenait-session`.

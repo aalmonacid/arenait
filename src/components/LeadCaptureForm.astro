@@ -43,7 +43,21 @@ const errorClass = 'text-sm text-red-800 font-bold mt-2 hidden';
   <!-- novalidate: la validación la hace /scripts/lead-form.js con mensajes
        propios, asociados a cada campo (aria-describedby / aria-invalid) en
        lugar de las burbujas nativas del navegador. El servidor valida igual. -->
-  <form id="leadCaptureForm" class="space-y-6" data-policy-version={policy.version} novalidate>
+  <!-- method/action: sin JavaScript el envío nativo nunca debe poner los datos en la URL (GET);
+       POST a /api/leads responde un error claro en vez de exponerlos. -->
+  <form
+    id="leadCaptureForm"
+    class="space-y-6"
+    method="post"
+    action="/api/leads"
+    data-policy-version={policy.version}
+    novalidate
+  >
+    <noscript>
+      <p class="border border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-900">
+        Este formulario necesita JavaScript para enviarse. Actívalo en tu navegador e inténtalo de nuevo.
+      </p>
+    </noscript>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
       <div>
         <label for="fullName" class={labelClass}
