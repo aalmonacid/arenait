@@ -129,6 +129,7 @@ describe('política: versión vigente', () => {
     expect(changed.map((s) => s.anchor)).toEqual(['cookies']);
     expect(changed[0].title).toBe('8. Cookies y medición');
     expect(JSON.stringify(changed[0])).toContain('Cloudflare Web Analytics');
+    expect(JSON.stringify(changed[0])).toContain('solo mientras dura tu visita');
     expect(selectCurrentPolicy(list, '2026-12-21')?.version).toBe('1.2');
     expect(selectCurrentPolicy(list, '2026-12-22')?.version).toBe('1.3');
   });

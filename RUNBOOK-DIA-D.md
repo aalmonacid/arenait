@@ -10,7 +10,7 @@
 |---|---|---|
 | 1 | Aprobación escrita del cliente archivada (cubre contenido, cifra, terceros, Bizagi y datos del gerente) | Correo en la carpeta de entrega |
 | 2 | Política v1.3 aprobada por jurídico y lista para publicar en el Studio | Texto de la sección 8 del anexo del plan (sección 7) |
-| 3 | `datos@arenait.co` entrega a una persona real | Prueba del 17/12/2026 registrada |
+| 3 | `datos@arenait.co` entrega a una persona real | Prueba del 17/12/2026: llegó bien (según Antonio). Las solicitudes las atiende Andrés Arenas lo antes posible |
 | 4 | Segunda prueba de correo con DKIM propio en PASS | Cabeceras del mensaje de prueba |
 | 5 | CI de GitHub en verde sobre `main` y compilación de `main` en Cloudflare en verde | GitHub Actions y Workers Builds |
 | 6 | DNS de la zona exportado y registros de GitHub Pages anotados (D-1, D-2) | `docs/guias-antonio/D-1-exportar-dns.md` |

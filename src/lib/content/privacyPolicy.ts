@@ -147,7 +147,7 @@ const v12: PrivacyPolicy = {
  * Versión 1.3: reescribe la sección 8 para describir la medición de visitas con
  * Cloudflare Web Analytics (sin cookies ni almacenamiento local, sin publicidad
  * ni seguimiento entre sitios). Texto aprobado por jurídica el 16/12/2026 (según
- * el implementador). Rige desde el día de la salida a producción: el 22/12/2026 es
+ * el implementador), incluido el párrafo sobre el guardado temporal de la campaña. Rige desde el día de la salida a producción: el 22/12/2026 es
  * la fecha prevista y se ajusta si el corte se mueve. Hasta entonces la vigente es
  * la 1.2, y la página de esta versión avisa que «aún no rige». La versión que ve el
  * público sale de Sanity: este respaldo solo se usa si el dataset no tiene políticas.
@@ -167,12 +167,16 @@ const v13: PrivacyPolicy = {
               'p',
               'Este sitio usa únicamente cookies propias esenciales, necesarias para su funcionamiento básico. Para entender cuántas personas visitan el sitio y cómo se comporta, usamos Cloudflare Web Analytics, que mide visitas y rendimiento de forma agregada, no usa cookies ni almacenamiento local en tu dispositivo y no te identifica individualmente. No usamos cookies de publicidad ni de seguimiento entre sitios. Si incorporamos otra herramienta que use cookies no esenciales, actualizaremos esta sección antes de activarla y te pediremos tu autorización.',
             ],
+            [
+              'p',
+              'Para saber por qué campaña o sitio llegaste a nosotros, guardamos de forma temporal en tu navegador, solo mientras dura tu visita, el nombre de la campaña y el sitio de procedencia, sin datos que te identifiquen. Se borra al cerrar la pestaña.',
+            ],
           ]),
         }
       : section,
   ),
   changeSummary:
-    'La sección 8 describe la medición de visitas del sitio con Cloudflare Web Analytics, que no usa cookies ni almacenamiento local, y reitera que no hay cookies de publicidad ni de seguimiento entre sitios.',
+    'La sección 8 describe la medición de visitas del sitio con Cloudflare Web Analytics, que no usa cookies ni almacenamiento local, reitera que no hay cookies de publicidad ni de seguimiento entre sitios e informa del guardado temporal, mientras dura la visita, de la campaña y el sitio de procedencia.',
 };
 
 export const fallbackPrivacyPolicies: PrivacyPolicy[] = [v11, v12, v13];
