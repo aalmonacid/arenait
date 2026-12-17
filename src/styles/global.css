@@ -208,3 +208,12 @@
     font-family: 'Plus Jakarta Sans', Inter, sans-serif;
   }
 }
+
+/* Aviso de cookies fijo al pie: reserva su alto (lo fija public/scripts/cookie-consent.js)
+   para que nada quede detrás de él al desplazarse o enfocar un control. */
+html.has-cookie-banner {
+  scroll-padding-bottom: var(--cookie-banner-h, 0px);
+}
+html.has-cookie-banner body {
+  padding-bottom: var(--cookie-banner-h, 0px);
+}

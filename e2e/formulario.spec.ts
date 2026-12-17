@@ -300,3 +300,23 @@ test.describe('sin JavaScript', () => {
     expect(page.url()).not.toContain('?');
   });
 });
+
+test.describe('aviso de cookies en móvil', () => {
+  test.use({ viewport: { width: 375, height: 667 } });
+
+  test('el botón de enviar no queda detrás del aviso al enfocarlo', async ({ page }) => {
+    await page.goto('/contacto');
+    const banner = page.locator('#cookie-consent-banner');
+    await expect(banner).toBeVisible();
+    await page.locator('#leadCaptureForm button[type="submit"]').focus();
+    const bannerBox = await banner.boundingBox();
+    const buttonBox = await page.locator('#leadCaptureForm button[type="submit"]').boundingBox();
+    expect(bannerBox && buttonBox).toBeTruthy();
+    expect(buttonBox!.y + buttonBox!.height).toBeLessThanOrEqual(bannerBox!.y + 1);
+
+    // Al decidir, el espacio reservado se libera.
+    await page.locator('#cookie-reject, #cookie-accept').first().click();
+    await expect(banner).toBeHidden();
+    await expect(page.locator('html')).not.toHaveClass(/has-cookie-banner/);
+  });
+});
