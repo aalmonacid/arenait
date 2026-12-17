@@ -107,8 +107,8 @@ const policy = await getCurrentPolicy();
         />
       </div>
 
-      <!-- Honeypot anti-spam: mismo patrón que LeadCaptureForm.astro, oculto
-           visualmente (no display:none, para que un bot simple lo complete igual). -->
+      {/* Honeypot anti-spam: mismo patrón que LeadCaptureForm.astro, oculto
+           visualmente (no display:none, para que un bot simple lo complete igual). */}
       <div class="absolute -left-[9999px] w-px h-px overflow-hidden" aria-hidden="true">
         <label for="whitepaperCompanyWebsite">No completar este campo</label>
         <input
@@ -157,9 +157,9 @@ const policy = await getCurrentPolicy();
       <p id="whitepaperFormError" class="text-sm text-red-600 font-bold hidden"></p>
     </form>
 
-    <!-- Estado de éxito: reemplaza el formulario, nunca coexiste con él. El
+    {/* Estado de éxito: reemplaza el formulario, nunca coexiste con él. El
          href del link real se inyecta desde whitepaper-gate.js con la URL que
-         devuelve /api/whitepaper-download — nunca se conoce antes del submit. -->
+         devuelve /api/whitepaper-download — nunca se conoce antes del submit. */}
     <div id="whitepaperGateSuccess" class="hidden text-center">
       <div
         class="w-16 h-16 bg-neutral-50 border-2 border-primary flex items-center justify-center mx-auto mb-6"
@@ -209,7 +209,7 @@ const policy = await getCurrentPolicy();
   </div>
 </div>
 
-<!-- Lógica en /public/scripts/ (no inline aquí): este componente vive en una
+{/* Lógica en /public/scripts/ (no inline aquí): este componente vive en una
      página real del sitio, y la CSP (script-src 'self') bloquea scripts
-     inline compartidos en producción — ver CONTEXT.md §5 bug #8. -->
+     inline compartidos en producción — ver CONTEXT.md §5 bug #8. */}
 <script type="module" src="/scripts/whitepaper-gate.js" is:inline></script>

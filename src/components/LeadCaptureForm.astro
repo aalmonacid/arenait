@@ -40,11 +40,11 @@ const errorClass = 'text-sm text-red-800 font-bold mt-2 hidden';
     Cuéntanos tu reto
   </h3>
 
-  <!-- novalidate: la validación la hace /scripts/lead-form.js con mensajes
+  {/* novalidate: la validación la hace /scripts/lead-form.js con mensajes
        propios, asociados a cada campo (aria-describedby / aria-invalid) en
-       lugar de las burbujas nativas del navegador. El servidor valida igual. -->
-  <!-- method/action: sin JavaScript el envío nativo nunca debe poner los datos en la URL (GET);
-       POST a /api/leads responde un error claro en vez de exponerlos. -->
+       lugar de las burbujas nativas del navegador. El servidor valida igual. */}
+  {/* method/action: sin JavaScript el envío nativo nunca debe poner los datos en la URL (GET);
+       POST a /api/leads responde un error claro en vez de exponerlos. */}
   <form
     id="leadCaptureForm"
     class="space-y-6"
@@ -183,7 +183,7 @@ const errorClass = 'text-sm text-red-800 font-bold mt-2 hidden';
       <p id="messageError" role="alert" class={errorClass}>Cuéntanos brevemente tu reto.</p>
     </div>
 
-    <!-- Honeypot anti-spam: oculto visualmente, no con display:none (bots simples lo detectan). Un humano nunca lo completa. -->
+    {/* Honeypot anti-spam: oculto visualmente, no con display:none (bots simples lo detectan). Un humano nunca lo completa. */}
     <div class="absolute -left-[9999px] w-px h-px overflow-hidden" aria-hidden="true">
       <label for="companyWebsite">No completar este campo</label>
       <input
@@ -222,8 +222,8 @@ const errorClass = 'text-sm text-red-800 font-bold mt-2 hidden';
       </p>
     </div>
 
-    <!-- Copia opcional al propio visitante: el servidor envía un acuse de recibo
-         fijo (no repite lo que escribió) al correo que indicó arriba. -->
+    {/* Copia opcional al propio visitante: el servidor envía un acuse de recibo
+         fijo (no repite lo que escribió) al correo que indicó arriba. */}
     <div class="flex items-start gap-3">
       <input
         type="checkbox"
@@ -238,8 +238,8 @@ const errorClass = 'text-sm text-red-800 font-bold mt-2 hidden';
     {
       turnstileSiteKey && (
         <div>
-          <!-- data-size lo fija lead-form.js según el ancho de pantalla
-               (flexible, o compact bajo 360 px) antes de que Turnstile cargue. -->
+          {/* data-size lo fija lead-form.js según el ancho de pantalla
+               (flexible, o compact bajo 360 px) antes de que Turnstile cargue. */}
           <div
             class="cf-turnstile max-w-full"
             data-sitekey={turnstileSiteKey}
@@ -275,8 +275,8 @@ const errorClass = 'text-sm text-red-800 font-bold mt-2 hidden';
     </div>
   </form>
 
-  <!-- Pantalla de éxito: reemplaza al formulario. El texto dinámico (nombre y
-       correo) lo inserta lead-form.js con textContent, nunca como HTML. -->
+  {/* Pantalla de éxito: reemplaza al formulario. El texto dinámico (nombre y
+       correo) lo inserta lead-form.js con textContent, nunca como HTML. */}
   <div
     id="formSuccess"
     role="status"
@@ -311,7 +311,7 @@ const errorClass = 'text-sm text-red-800 font-bold mt-2 hidden';
   </div>
 </div>
 
-<!-- El script vive en /public/scripts/ (no inline aquí) porque la CSP del
+{/* El script vive en /public/scripts/ (no inline aquí) porque la CSP del
      sitio bloquea scripts inline en producción — este formulario es el
-     único flujo real de captura de leads del sitio, ver CONTEXT.md §5. -->
+     único flujo real de captura de leads del sitio, ver CONTEXT.md §5. */}
 <script src="/scripts/lead-form.js" is:inline></script>
