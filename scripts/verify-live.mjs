@@ -299,9 +299,12 @@ async function main() {
     r.check(!!m.description, `${p} meta description (${m.description?.length} car.)`, `${p} sin meta description`);
     r.check(!!m.canonical, `${p} canonical: ${m.canonical}`, `${p} sin canonical`);
     if (m.canonical) {
+      // En producción el canonical debe ser el apex; en dev (Worker propio con su
+      // PUBLIC_SITE_URL) basta con que apunte al propio host verificado.
+      const expectedOrigin = prod ? EXPECTED_CANONICAL_ORIGIN : new URL(base).origin;
       r.check(
-        new URL(m.canonical).origin === EXPECTED_CANONICAL_ORIGIN,
-        `${p} canonical con el dominio esperado (${EXPECTED_CANONICAL_ORIGIN})`,
+        new URL(m.canonical).origin === expectedOrigin,
+        `${p} canonical con el dominio esperado (${expectedOrigin})`,
         `${p} canonical con otro dominio: ${m.canonical}`,
       );
     }
@@ -342,11 +345,11 @@ async function main() {
     }
     r.info(`${children.length} sitemap(s), ${urls.length} URLs`);
     const origins = [...new Set(urls.map((u) => new URL(u).origin))];
+    const sitemapExpected = prod ? EXPECTED_CANONICAL_ORIGIN : new URL(base).origin;
     r.check(
-      origins.length === 1 && origins[0] === EXPECTED_CANONICAL_ORIGIN,
-      `Dominio del sitemap = canonical (${EXPECTED_CANONICAL_ORIGIN})`,
-      `Dominio del sitemap (${origins.join(', ')}) difiere del canonical (${EXPECTED_CANONICAL_ORIGIN})`,
-      { devExpected: true },
+      origins.length === 1 && origins[0] === sitemapExpected,
+      `Dominio del sitemap = canonical (${sitemapExpected})`,
+      `Dominio del sitemap (${origins.join(', ')}) difiere del canonical (${sitemapExpected})`,
     );
     const bad = urls.filter((u) => /\/admin(\/|$)|\/politica-de-tratamiento-de-datos\/version-/.test(u));
     r.check(!bad.length, 'Sitemap sin /admin ni /politica.../version-*', `Sitemap incluye: ${bad.join(', ')}`);
