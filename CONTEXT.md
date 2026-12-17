@@ -145,6 +145,7 @@ _(Actualizado 2026-08-24 tras el pivote de posicionamiento — ver §1.)_
 ## Nota 16/12/2026 — Entornos separados
 
 - El dataset de Sanity sale de `PUBLIC_SANITY_DATASET` (variable de compilación; sin definir = `production`) a través de `src/lib/sanityEnv.ts`, que usan `astro.config.mjs`, `sanityWriteClient.ts` y `sanity.config.ts`. Producción (`arenait`, rama `main`) usa `production`; el Worker de pruebas (`arenait-dev`, rama `desarrollo`) usará `development`. En entornos no productivos el aviso al dueño lleva `[DEV]`. `verify-live.mjs` acepta `--dataset=<nombre>`. El CI corre en `main` y `desarrollo`. Plan y pasos: `PLAN-SALIDA-PRODUCCION.md`, sección 6.4.
+- **Actualización 16/12/2026:** separación ya montada y verificada. `dev.arenait.co` lo sirve el Worker `arenait-dev` (rama `desarrollo`, dataset `development`, Turnstile y token propios, webhook «Deploy dev», regla `X-Robots-Tag` para ese host). `arenait` (producción, rama `main`) no tiene dominio hasta el Día D. El comando de despliegue de `arenait-dev` lleva `--name arenait-dev`; no fusionar el PR automático de Cloudflare que renombra `wrangler.jsonc`. Detalle e incidentes en el plan, sección 6.4.
 
 ## Nota 15/12/2026 — Analítica de Cloudflare y limpieza de Vercel
 
