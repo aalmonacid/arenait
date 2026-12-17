@@ -246,3 +246,18 @@ test.describe('Formulario de contacto', () => {
     });
   }
 });
+
+test.describe('sin JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('el envío nativo no pone datos personales en la URL', async ({ page }) => {
+    await page.goto('/contacto');
+    await expect(page.locator('#leadCaptureForm')).toHaveAttribute('method', 'post');
+    await page.locator('input[name="email"]').fill('secreto@example.com');
+    await page.locator('textarea[name="message"]').fill('mensaje-secreto');
+    await page.locator('#leadCaptureForm button[type="submit"]').click();
+    await page.waitForLoadState();
+    expect(page.url()).not.toContain('secreto');
+    expect(page.url()).not.toContain('?');
+  });
+});

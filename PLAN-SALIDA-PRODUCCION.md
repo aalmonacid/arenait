@@ -84,7 +84,7 @@
 - [x] **B-1 (J/C)** Revisión jurídica de la política de tratamiento de datos v1.2 (razón social, NIT, ciudad, canal `datos@arenait.co`, finalidades, derechos, tiempos de respuesta, cookies/analítica). Este documento no es asesoría legal; la valida el área responsable.
 - [ ] **B-2 (C)** Alias `datos@arenait.co` creado y con prueba de entrega de punta a punta; definir quién atiende las solicitudes de derechos y en qué plazo.
 - [x] **B-3 (J/C)** Validar con el responsable jurídico si aplican obligaciones adicionales (por ejemplo registro de bases de datos ante la autoridad, aviso de privacidad, autorización en el formulario). Lo que se concluya se anota aquí.
-- [ ] **B-4 (CL)** Confirmar que el casillero de consentimiento del formulario enlaza a la política vigente y que `data-policy-version` coincide con la versión publicada (`verify:live` lo comprueba).
+- [x] **B-4 (CL)** Confirmar que el casillero de consentimiento del formulario enlaza a la política vigente y que `data-policy-version` coincide con la versión publicada (`verify:live` lo comprueba). *(17/12/2026: el casillero enlaza a `/politica-de-tratamiento-de-datos`; `data-policy-version` 1.2 coincide con la vigente en dev; `verify-live` lo comprueba. Con la v1.3 hay que repetirlo)*
 - [x] **B-5 (CL/J)** Banner de cookies: la redacción y las categorías deben coincidir con la analítica elegida (sección 7) y con lo que dice la política. Hoy el banner ofrece «Aceptar/Rechazar» para analítica.
 - [ ] **B-6 (A)** Revisar qué datos personales guarda el sistema: leads en Sanity (ID privado), correos en Resend, registros del Worker. Definir retención (cuánto tiempo se conservan leads) y quién los borra.
 - [ ] **B-7 (A)** Términos de uso: confirmar con J si el sitio necesita términos o aviso legal adicional; hoy solo existe la política de datos.
@@ -130,14 +130,14 @@
 
 ### 6.3 Calidad (D-3 a D-1, sobre `dev.arenait.co` con el commit final)
 
-- [ ] **D-17 (CL)** `lint`, `check`, `test:unit`, `test:e2e`, `build` y CI en verde.
-- [ ] **D-18 (CL)** `npm run verify:live -- https://dev.arenait.co`: sin ✘.
+- [ ] **D-17 (CL)** `lint`, `check`, `test:unit`, `test:e2e`, `build` y CI en verde. *(17/12/2026 en local: lint limpio, check 0 errores, 179 pruebas unitarias, build y 27 e2e en verde; CI de GitHub en verde sobre `main` (`d69198b`) y `desarrollo` (`d40f35c`). Repetir sobre `main` el 21/12)*
+- [x] **D-18 (CL)** `npm run verify:live -- https://dev.arenait.co`: sin ✘. *(17/12/2026: `verify-live https://dev.arenait.co --dataset=development` → 62 ✔, 0 ⚠, 0 ✘. Repetir contra `--prod` el Día D)*
 - [ ] **D-19 (CL)** Lighthouse móvil y escritorio (mediana de 3) y axe-core en todas las rutas: `/`, `/servicios`, 13 páginas de servicio, `/proyectos`, páginas de proyecto, `/nosotros`, `/blog` y 2 artículos, `/contacto`, `/politica-de-tratamiento-de-datos`, 404. Meta: Performance ≥ 90, 0 violaciones A/AA, 0 violaciones de CSP en consola.
 - [ ] **D-20 (CL)** Probar en navegadores reales: Chrome, Edge, Firefox y Safari (si hay equipo), móvil iOS y Android, y 375 px de ancho. Menú móvil, filtros de proyectos, formulario, banner de cookies.
 - [ ] **D-21 (CL)** Teclado y lector de pantalla en flujos clave (menú, formulario, banner). Zoom al 200 %.
-- [ ] **D-22 (CL)** Validar datos estructurados (Organization con el logo nuevo, WebSite, BlogPosting si aplica) con la herramienta de resultados enriquecidos de Google; revisar vista previa al compartir en LinkedIn, WhatsApp y X con las imágenes OG.
+- [ ] **D-22 (CL)** Validar datos estructurados (Organization con el logo nuevo, WebSite, BlogPosting si aplica) con la herramienta de resultados enriquecidos de Google; revisar vista previa al compartir en LinkedIn, WhatsApp y X con las imágenes OG. *(17/12/2026 revisado en la compilación local: Organization con logo `icon-192.png` y `foundingDate` 2013, WebSite, ItemList, FAQPage, CollectionPage y BreadcrumbList; imágenes OG 1200 px responden 200 en dev. Falta la herramienta de resultados enriquecidos de Google y la vista previa en LinkedIn/WhatsApp, que piden una URL pública indexable (Día D))*
 - [ ] **D-23 (A/CL)** Prueba real del formulario con la cuenta final del cliente: lead en Sanity, aviso al cliente, copia de acuse al visitante, cabeceras de autenticación (SPF/DKIM/DMARC en PASS). Borrar el lead de prueba y comprobar 0 leads públicos.
-- [ ] **D-24 (CL)** Probar el rate limit (429) y el comportamiento del formulario con captcha fallido, campos inválidos y sin JavaScript (mensaje razonable).
+- [x] **D-24 (CL)** Probar el rate limit (429) y el comportamiento del formulario con captcha fallido, campos inválidos y sin JavaScript (mensaje razonable). *(17/12/2026 en dev: origen ajeno 403, no JSON 415, JSON roto 400, campos vacíos o correo inválido 400, sin aceptar política 400, captcha inválido o ausente 400, ráfaga de POST 429. Hallazgo corregido: sin JavaScript el formulario enviaba los datos por GET en la URL; ahora es `method="post"` a `/api/leads` con aviso `noscript` y prueba e2e que falla sin el arreglo. No se probó con captcha real ni en navegadores reales)*
 
 ### 6.4 Separación de entornos: producción y desarrollo (DEC-5)
 
