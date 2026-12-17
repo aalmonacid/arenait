@@ -15,8 +15,12 @@ const { variant = 'light', size = 'header', link = true, class: className = '' }
 // la variante «light» lleva ARENA en negro e «IT» en azul noche (#294E6C) para fondos
 // claros; la «dark» lleva ARENA en blanco e «IT» en turquesa para fondos oscuros.
 // Los atributos width/height reservan el espacio antes de cargar (sin salto de diseño).
-const src = variant === 'dark' ? '/images/logo-arena-it-blanco.png' : '/images/logo-arena-it.png';
 const height = size === 'header' ? 40 : 32;
+// Versiones reducidas (2× y 3× del alto mostrado, `npm run images:logo`): el original de
+// 900 px pesa ~28 KB y se mostraba a 185 px. Los originales siguen en /images para OG y PDF.
+const base = variant === 'dark' ? '/images/logo-arena-it-blanco' : '/images/logo-arena-it';
+const src = `${base}-${height * 2}.png`;
+const srcset = `${src} 2x, ${base}-${height * 3}.png 3x`;
 const width = Math.round((height * 900) / 195);
 const heightClass = size === 'header' ? 'h-10' : 'h-8';
 
@@ -30,6 +34,7 @@ const Tag = link ? 'a' : 'div';
 >
   <img
     src={src}
+    srcset={srcset}
     width={width}
     height={height}
     alt={link ? '' : 'Arena IT'}
