@@ -24,8 +24,8 @@ interface LeadPayload {
   [key: string]: unknown;
 }
 
-async function openForm(page: Page) {
-  await page.goto('/contacto');
+async function openForm(page: Page, url = '/contacto', options?: { referer?: string }) {
+  await page.goto(url, options);
   await expect(page.locator('#leadCaptureForm')).toBeVisible();
   test.skip(
     (await page.locator('#leadCaptureForm .cf-turnstile').count()) > 0,
@@ -139,6 +139,71 @@ test.describe('Formulario de contacto', () => {
     await page.locator('#sendAnother').click();
     await expect(page.locator('#leadCaptureForm')).toBeVisible();
     await expect(page.locator('#fullName')).toHaveValue('');
+  });
+
+  test.describe('atribución del lead (sin datos personales)', () => {
+    /** Envía el formulario válido y devuelve el cuerpo del POST. */
+    async function submitAndCapture(page: Page) {
+      const bodies = await mockLeads(page, (route) =>
+        route.fulfill({ status: 200, json: { ok: true, copy: 'not_requested' } }),
+      );
+      await fillValid(page);
+      await page.locator('#policyAccepted').check();
+      await page.getByRole('button', { name: 'Enviar mensaje' }).click();
+      await expect(page.locator('#formSuccess')).toBeVisible();
+      expect(bodies).toHaveLength(1);
+      return bodies[0];
+    }
+
+    test('envía utm_* de la URL y solo el host del referrer', async ({ page }) => {
+      await openForm(
+        page,
+        '/contacto?utm_source=prueba&utm_medium=correo&utm_campaign=lanzamiento',
+        { referer: 'https://www.google.com/search?q=secreto' },
+      );
+      const body = await submitAndCapture(page);
+
+      expect(body).toMatchObject({
+        pageOrigin: '/contacto',
+        referrerHost: 'www.google.com',
+        utmSource: 'prueba',
+        utmMedium: 'correo',
+        utmCampaign: 'lanzamiento',
+      });
+      // Ni la ruta ni la consulta del referrer viajan en el payload.
+      expect(JSON.stringify(body)).not.toContain('secreto');
+      expect(JSON.stringify(body)).not.toContain('/search');
+    });
+
+    test('sin utm ni referrer solo envía pageOrigin y omite el resto', async ({ page }) => {
+      await openForm(page);
+      const body = await submitAndCapture(page);
+
+      expect(body.pageOrigin).toBe('/contacto');
+      for (const key of ['referrerHost', 'utmSource', 'utmMedium', 'utmCampaign']) {
+        expect(body).not.toHaveProperty(key);
+      }
+    });
+
+    test('ignora el referrer del propio sitio y recorta valores utm largos', async ({ page }) => {
+      const long = 'x'.repeat(150);
+      await openForm(
+        page,
+        `/contacto?utm_source=%20%20${long}%20%20&utm_medium=%20&utm_campaign=ok`,
+        {
+          referer: 'http://localhost:4323/servicios',
+        },
+      );
+      const body = await submitAndCapture(page);
+
+      // Mismo host que el sitio: no es una fuente externa, se omite.
+      expect(body).not.toHaveProperty('referrerHost');
+      // Espacios recortados y máximo 100 caracteres.
+      expect(body.utmSource).toBe('x'.repeat(100));
+      // Un valor en blanco no se envía.
+      expect(body).not.toHaveProperty('utmMedium');
+      expect(body.utmCampaign).toBe('ok');
+    });
   });
 
   for (const scenario of [
