@@ -74,15 +74,37 @@ export async function sendEmail(
   }
 }
 
+/** Host legible de la URL del sitio; si no es una URL válida devuelve el texto tal cual. */
+function siteHost(site: string): string {
+  try {
+    return new URL(site).host;
+  } catch {
+    return site;
+  }
+}
+
 /** Aviso al dueño del sitio con el detalle completo del contacto. */
-export function buildOwnerEmail(lead: Lead, to: string, studioUrl: string): OutgoingEmail {
+export function buildOwnerEmail(
+  lead: Lead,
+  to: string,
+  studioUrl: string,
+  site?: string,
+): OutgoingEmail {
   const who = lead.company || lead.fullName;
+  const siteName = site ? siteHost(site) : 'el sitio';
+  const origin = [
+    lead.pageOrigin,
+    lead.referrerHost ? `desde ${lead.referrerHost}` : '',
+    lead.utmSource ? `utm_source=${lead.utmSource}` : '',
+    lead.utmMedium ? `utm_medium=${lead.utmMedium}` : '',
+    lead.utmCampaign ? `utm_campaign=${lead.utmCampaign}` : '',
+  ].filter(Boolean);
   return {
     to,
     subject: oneLine(`${ENV_TAG}Nuevo contacto en Arena IT: ${who}`),
     replyTo: lead.corporateEmail,
     text: [
-      'Recibiste un nuevo contacto desde el formulario de arenait.co.',
+      `Recibiste un nuevo contacto desde el formulario de ${siteName}.`,
       '',
       `Nombre: ${lead.fullName}`,
       `Empresa: ${lead.company || '—'}`,
@@ -90,6 +112,7 @@ export function buildOwnerEmail(lead: Lead, to: string, studioUrl: string): Outg
       `Teléfono: ${lead.phone || '—'}`,
       `Servicio de interés: ${lead.serviceOfInterest ? serviceLabel(lead.serviceOfInterest) : '—'}`,
       `Modelo de interés: ${lead.interestModel ? interestModelLabel(lead.interestModel) : '—'}`,
+      ...(origin.length ? [`Origen: ${origin.join(' · ')}`] : []),
       '',
       'Mensaje:',
       lead.message || '—',
@@ -107,7 +130,8 @@ export function buildOwnerEmail(lead: Lead, to: string, studioUrl: string): Outg
  * Si lo hiciera, el formulario serviría para enviar texto arbitrario, con
  * remitente de Arena IT, a cualquier dirección de correo (phishing o spam).
  */
-export function buildCopyEmail(lead: Pick<Lead, 'corporateEmail'>): OutgoingEmail {
+export function buildCopyEmail(lead: Pick<Lead, 'corporateEmail'>, site?: string): OutgoingEmail {
+  const base = site?.replace(/\/+$/, '');
   return {
     to: lead.corporateEmail,
     subject: 'Recibimos tu mensaje en Arena IT',
@@ -116,6 +140,9 @@ export function buildCopyEmail(lead: Pick<Lead, 'corporateEmail'>): OutgoingEmai
       '',
       'Recibimos tu mensaje y te escribiremos pronto con una propuesta concreta.',
       'No necesitas hacer nada más por ahora.',
+      ...(base
+        ? ['', `Mientras tanto, puedes ver nuestro portafolio: ${base}/portafolio-arena-it.pdf`]
+        : []),
       '',
       '—',
       'Arena IT · Tecnología para la operación diaria.',
