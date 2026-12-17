@@ -8,6 +8,9 @@
 // aplica variaciones a woff2, así que se usa la instancia 400 y el peso del
 // título se simula con un trazo del mismo color. Sin cifras ni claims no
 // confirmados: los textos salen del copy existente de cada página.
+// El logo es la imagen oficial public/images/logo-arena-it-blanco.png (sobre
+// fondo oscuro). También genera og-default.png y, desde scripts/img-src, las
+// versiones con foto og-home.jpg y og-nosotros.jpg (franja secundaria + logo).
 import sharp from 'sharp';
 import { create } from 'fontkitten';
 import { readFileSync, statSync } from 'node:fs';
@@ -20,6 +23,12 @@ const UPM = font.unitsPerEm;
 const W = 1200;
 const H = 630;
 const M = 80;
+const LOGO_W = 300;
+const logoPng = await sharp(path.join(root, 'public/images/logo-arena-it-blanco.png'))
+  .resize({ width: LOGO_W })
+  .png()
+  .toBuffer();
+const LOGO_H = (await sharp(logoPng).metadata()).height;
 const TEXT_W = W - M * 2 - 120;
 
 const PAGES = [
@@ -93,21 +102,54 @@ async function render(page) {
   const lead = block(page.lead, {
     x: M, y: M + 64 + title.height + 24, size: 26, color: '#E2E8F0', lineHeight: 1.4,
   });
-  const brand = block('Arena IT', {
-    x: M, y: H - 112 + 30, size: 34, color: '#FFFFFF', lineHeight: 1.2, stroke: 1.1, tracking: -0.3,
-  });
-
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
     <rect width="${W}" height="${H}" fill="#294E6C"/>
     <rect x="${W - 24}" width="24" height="${H}" fill="#FEA621"/>
     <rect x="${M}" y="${M}" width="64" height="6" fill="#FEA621"/>
     <rect x="${M}" y="${H - 112}" width="${W - M * 2 - 24}" height="1" fill="#FFFFFF" fill-opacity="0.35"/>
-    ${kicker.svg}${title.svg}${lead.svg}${brand.svg}
+    ${kicker.svg}${title.svg}${lead.svg}
   </svg>`;
 
   const out = path.join(root, 'public', page.file);
-  await sharp(Buffer.from(svg)).jpeg({ quality: 82, mozjpeg: true }).toFile(out);
+  await sharp(Buffer.from(svg))
+    .composite([{ input: logoPng, left: M, top: H - 112 + Math.round((112 - LOGO_H) / 2) }])
+    .jpeg({ quality: 82, mozjpeg: true }).toFile(out);
   console.log(page.file, `${statSync(out).size} bytes`);
 }
 
+/** Franja secundaria inferior con el logo (SVG) sobre un lienzo base. */
+const bandSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
+  <rect y="${H - 140}" width="${W}" height="140" fill="#294E6C"/>
+  <rect y="${H - 140}" width="${W}" height="6" fill="#FEA621"/></svg>`;
+const bandLogo = { input: logoPng, left: M, top: H - 140 + 6 + Math.round((134 - LOGO_H) / 2) };
+
+async function renderPhoto(source, file) {
+  const out = path.join(root, 'public', file);
+  await sharp(path.join(root, 'scripts/img-src', source))
+    .resize(W, H, { fit: 'cover', position: 'attention' })
+    .composite([{ input: Buffer.from(bandSvg) }, bandLogo])
+    .jpeg({ quality: 72, progressive: true, mozjpeg: true })
+    .toFile(out);
+  console.log(file, `${statSync(out).size} bytes`);
+}
+
+async function renderDefault() {
+  const tag = block('Software e IA para operaciones reales.', {
+    x: M, y: 330, size: 46, color: '#FFFFFF', lineHeight: 1.12, stroke: 1.2, tracking: -0.5,
+  });
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
+    <rect width="${W}" height="${H}" fill="#294E6C"/>
+    <rect y="${H - 16}" width="${W}" height="16" fill="#FEA621"/>
+    <rect x="${M}" y="${M + 150}" width="64" height="6" fill="#FEA621"/>${tag.svg}</svg>`;
+  const out = path.join(root, 'public/og-default.png');
+  await sharp(Buffer.from(svg))
+    .composite([{ input: logoPng, left: M, top: M }])
+    .png({ compressionLevel: 9 })
+    .toFile(out);
+  console.log('og-default.png', `${statSync(out).size} bytes`);
+}
+
 for (const page of PAGES) await render(page);
+await renderPhoto('hero-facade.jpg', 'og-home.jpg');
+await renderPhoto('nosotros-facade.jpg', 'og-nosotros.jpg');
+await renderDefault();
