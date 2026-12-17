@@ -132,6 +132,7 @@ test.describe('Formulario de contacto', () => {
       policyVersion,
       sendCopy: false,
       source: 'lead-capture-form',
+      pageOrigin: '/contacto',
     });
 
     // «Enviar otro mensaje» vuelve al formulario limpio.
