@@ -92,17 +92,17 @@
 ## 5. Fase C — Seguridad y accesos
 
 - [ ] **C-1 (A)** Revocar el token `seed-content` de Sanity y quitarlo del `.env` (ya no habrá más cargas masivas).
-- [ ] **C-2 (A)** Confirmar en el panel que `workers.dev` y las vistas previas están desactivados (`wrangler.jsonc` ya lo declara).
+- [ ] **C-2 (A)** Confirmar en el panel que `workers.dev` y las vistas previas están desactivados (`wrangler.jsonc` ya lo declara). *(17/12/2026: el código declara `workers_dev: false` y `preview_urls: false`; falta confirmarlo en el panel. Guía: `docs/guias-antonio/C-seguridad-y-accesos.md`.)*
 - [ ] **C-3 (A)** Revisar usuarios y roles de Sanity, Cloudflare, GitHub y Resend (mínimo privilegio). Activar 2FA en todas las cuentas que lo permitan.
 - [ ] **C-4 (A)** Verificar que los secretos de **Producción** están cargados (`SANITY_API_WRITE_TOKEN`, `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_TO_OWNER`) y que `TURNSTILE_SITE_KEY` está como variable de compilación.
-- [ ] **C-5 (A)** CORS de Sanity: quitar `arenait.vercel.app` y los `localhost`; dejar `dev.arenait.co` hasta darlo de baja y agregar el dominio final (con y sin `www` solo si se usan), con «Allow credentials».
+- [ ] **C-5 (A)** CORS de Sanity: quitar `arenait.vercel.app` y los `localhost`; dejar `dev.arenait.co` hasta darlo de baja y agregar el dominio final (con y sin `www` solo si se usan), con «Allow credentials». *(17/12/2026, verificado desde fuera: `https://arenait.co` ya está permitido con credenciales; siguen permitidos `arenait.vercel.app` y `localhost:4321` y `:3333`; `www` no (no hace falta). Guía: `docs/guias-antonio/C-seguridad-y-accesos.md`.)*
 - [ ] **C-6 (A)** Turnstile: agregar `arenait.co` (y `www` si aplica) a los hostnames del widget. Probar que el widget carga en el dominio final.
 - [ ] **C-7 (A)** WAF: confirmar que la regla `Limite formulario contacto` aplica al dominio final (es de zona, debería aplicar); revisar también reglas gestionadas y «Bot Fight Mode» sin romper el captcha.
-- [ ] **C-8 (A)** `/admin` (Studio): confirmar que no carga sin sesión; revisar la consola logueado y, si no hay violaciones, pasar su CSP de solo reporte a bloqueo (**CL** hace el cambio).
+- [ ] **C-8 (A)** `/admin` (Studio): confirmar que no carga sin sesión; revisar la consola logueado y, si no hay violaciones, pasar su CSP de solo reporte a bloqueo (**CL** hace el cambio). *(17/12/2026: `/admin` sin sesión responde 200 con la pantalla de acceso del Studio, sin datos del dataset; la CSP sigue en solo reporte. Guía: `docs/guias-antonio/C-seguridad-y-accesos.md`.)*
 - [ ] **C-9 (A)** GitHub: `main` ya está protegido contra borrado y force push; activar secret scanning y Dependabot alerts; decidir si se exige PR/CI.
 - [x] **C-10 (CL)** `npm audit --omit=dev`: documentar el estado (hoy 13 avisos en la cadena del CLI de Sanity, no en el Worker). No usar `--force`.
-- [ ] **C-11 (A)** Registro CAA en el DNS (opcional) y revisión de DNSSEC (por confirmar si está activo). Inventario de subdominios antes de plantear `includeSubDomains` en HSTS (no se activa en este lanzamiento).
-- [ ] **C-12 (A)** Segunda prueba de correo: DKIM propio de `arenait.co` en PASS (la primera dio `temperror` puntual). Con eso, y 2 semanas de reportes limpios, subir DMARC de `p=none` a `quarantine` (después del lanzamiento).
+- [ ] **C-11 (A)** Registro CAA en el DNS (opcional) y revisión de DNSSEC (por confirmar si está activo). Inventario de subdominios antes de plantear `includeSubDomains` en HSTS (no se activa en este lanzamiento). *(17/12/2026, verificado: no hay registros CAA ni DNSSEC activo; recomendación de hacerlo después del lanzamiento. Guía: `docs/guias-antonio/C-seguridad-y-accesos.md`.)*
+- [ ] **C-12 (A)** Segunda prueba de correo: DKIM propio de `arenait.co` en PASS (la primera dio `temperror` puntual). Con eso, y 2 semanas de reportes limpios, subir DMARC de `p=none` a `quarantine` (después del lanzamiento). *(17/12/2026: la clave DKIM `resend._domainkey` y `send.arenait.co` están publicados; DMARC `p=none` con reportes a `datos@arenait.co`; falta la prueba con `dkim=pass` en cabeceras. Guía: `docs/guias-antonio/C-seguridad-y-accesos.md`.)*
 
 ## 6. Fase D — Preparación técnica previa al corte
 
