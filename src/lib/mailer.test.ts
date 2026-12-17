@@ -52,6 +52,45 @@ describe('buildOwnerEmail', () => {
   });
 });
 
+describe('buildOwnerEmail: origen y sitio', () => {
+  it('muestra «Origen» solo si hay datos de atribución', () => {
+    expect(buildOwnerEmail(lead, 'd@x.co', 'u').text).not.toContain('Origen:');
+    const m = buildOwnerEmail(
+      {
+        ...lead,
+        pageOrigin: '/contacto',
+        referrerHost: 'google.com',
+        utmSource: 'li',
+        utmCampaign: 'c1',
+      },
+      'd@x.co',
+      'u',
+    );
+    expect(m.text).toContain(
+      'Origen: /contacto · desde google.com · utm_source=li · utm_campaign=c1',
+    );
+    expect(m.text).not.toContain('utm_medium');
+  });
+
+  it('el nombre del sitio sale de la URL del sitio, sin dominio fijo', () => {
+    const m = buildOwnerEmail(lead, 'd@x.co', 'u', 'https://dev.arenait.co');
+    expect(m.text).toContain('desde el formulario de dev.arenait.co.');
+    expect(m.text).not.toContain('formulario de arenait.co');
+  });
+});
+
+describe('buildCopyEmail: portafolio', () => {
+  it('incluye el enlace al portafolio con la URL del sitio', () => {
+    const m = buildCopyEmail(lead, 'https://dev.arenait.co/');
+    expect(m.text).toContain('https://dev.arenait.co/portafolio-arena-it.pdf');
+    expect(m.text).not.toMatch(/<[a-z]/i);
+  });
+
+  it('sin URL del sitio omite el enlace', () => {
+    expect(buildCopyEmail(lead).text).not.toContain('portafolio');
+  });
+});
+
 describe('buildCopyEmail', () => {
   it('va al visitante como acuse fijo, con la nota de "si no fuiste tú"', () => {
     const m = buildCopyEmail(lead);

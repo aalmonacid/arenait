@@ -60,6 +60,31 @@ if (serviceOfInterestInput) {
   }
 }
 
+/* ---------- Atribución (sin datos personales) ---------- */
+
+/** Solo ruta del sitio, host del referrer (sin ruta ni query) y parámetros utm_*. */
+function collectAttribution() {
+  const out = { pageOrigin: window.location.pathname };
+  try {
+    if (document.referrer) {
+      const host = new URL(document.referrer).hostname;
+      if (host && host !== window.location.hostname) out.referrerHost = host;
+    }
+  } catch {
+    // Referrer no interpretable: se omite.
+  }
+  const params = new URLSearchParams(window.location.search);
+  for (const [key, param] of [
+    ['utmSource', 'utm_source'],
+    ['utmMedium', 'utm_medium'],
+    ['utmCampaign', 'utm_campaign'],
+  ]) {
+    const value = (params.get(param) ?? '').trim().slice(0, 100);
+    if (value) out[key] = value;
+  }
+  return out;
+}
+
 /* ---------- Captcha (Turnstile) ---------- */
 
 const captchaWidget = form?.querySelector('.cf-turnstile') ?? null;
@@ -275,6 +300,7 @@ if (form && emailInput && submitButton && successPanel && formError) {
           policyVersion: form.dataset.policyVersion ?? '',
           sendCopy: wantsCopy,
           turnstileToken: captchaToken(),
+          ...collectAttribution(),
         }),
       });
 

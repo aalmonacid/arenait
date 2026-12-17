@@ -223,3 +223,90 @@ describe('constantes', () => {
     expect(MAX_BODY_BYTES).toBeGreaterThanOrEqual(16 * 1024);
   });
 });
+
+describe('atribución opcional del lead (E-3)', () => {
+  function ok(extra: Record<string, unknown>) {
+    const r = validateLead({ ...valid, ...extra });
+    if (r.kind !== 'ok') throw new Error('el lead debía ser válido');
+    return r.lead;
+  }
+
+  it('acepta valores válidos', () => {
+    const lead = ok({
+      pageOrigin: '/servicios/bizagi',
+      referrerHost: 'WWW.Google.com',
+      utmSource: 'linkedin',
+      utmMedium: 'cpc',
+      utmCampaign: 'lanzamiento',
+    });
+    expect(lead.pageOrigin).toBe('/servicios/bizagi');
+    expect(lead.referrerHost).toBe('www.google.com');
+    expect(lead.utmSource).toBe('linkedin');
+    expect(lead.utmMedium).toBe('cpc');
+    expect(lead.utmCampaign).toBe('lanzamiento');
+  });
+
+  it('sin atribución el lead es válido y no trae esas claves', () => {
+    const lead = ok({});
+    for (const key of ['pageOrigin', 'referrerHost', 'utmSource', 'utmMedium', 'utmCampaign']) {
+      expect(key in lead).toBe(false);
+    }
+  });
+
+  it('recorta valores demasiado largos sin rechazar el lead', () => {
+    const lead = ok({
+      pageOrigin: '/' + 'a'.repeat(500),
+      utmSource: 'x'.repeat(500),
+      utmMedium: 'y'.repeat(500),
+      utmCampaign: 'z'.repeat(500),
+    });
+    expect(lead.pageOrigin).toHaveLength(200);
+    expect(lead.utmSource).toHaveLength(100);
+    expect(lead.utmMedium).toHaveLength(100);
+    expect(lead.utmCampaign).toHaveLength(100);
+  });
+
+  it('descarta un host demasiado largo', () => {
+    expect(ok({ referrerHost: 'a'.repeat(130) + '.com' }).referrerHost).toBeUndefined();
+  });
+
+  it('quita HTML, saltos de línea y caracteres de control', () => {
+    const lead = ok({
+      utmSource: 'goo\r\nBcc: x@y.com\u0000<script>alert(1)</script>',
+      utmCampaign: 'a\u202Eb',
+      pageOrigin: '/ruta\nOtra: línea',
+    });
+    expect(lead.utmSource).not.toMatch(/[\r\n<>]/);
+    expect(lead.utmSource).not.toContain('\u0000');
+    expect(lead.utmCampaign).toBe('ab');
+    expect(lead.pageOrigin).not.toMatch(/[\r\n]/);
+  });
+
+  it('descarta paths que no empiezan por / o son protocol-relative', () => {
+    for (const bad of [
+      'servicios',
+      'https://evil.example/x',
+      '//evil.example',
+      '<b>/x</b>',
+      42,
+      null,
+    ]) {
+      expect(ok({ pageOrigin: bad }).pageOrigin, String(bad)).toBeUndefined();
+    }
+  });
+
+  it('descarta hosts inválidos y nunca rechaza el lead', () => {
+    for (const bad of [
+      'no es host',
+      'https://google.com/ruta',
+      'a.com/x?y=1',
+      'user@host.com',
+      'host:8080',
+      '<x>',
+      '',
+      5,
+    ]) {
+      expect(ok({ referrerHost: bad }).referrerHost, String(bad)).toBeUndefined();
+    }
+  });
+});
