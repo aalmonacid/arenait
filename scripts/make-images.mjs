@@ -7,7 +7,7 @@
  *
  * Origen: scripts/img-src/*.jpg (fotos reales del sitio).
  * Salida (en public/, se versiona):
- *   og-home.jpg, og-nosotros.jpg      1200x630, para compartir en redes
+ *   (las og-*.jpg/png salen de `npm run og:generate`, con el logo)
  *   images/nosotros-{480,800,1200}.webp  cuadradas, para /nosotros
  *   favicon.ico                        48x48 (PNG dentro de ICO) desde favicon.svg
  */
@@ -19,17 +19,8 @@ const OUT = 'public';
 
 await mkdir(`${OUT}/images`, { recursive: true });
 
-// Open Graph: recorte 1200x630, JPEG progresivo liviano.
-for (const [source, target] of [
-  ['hero-facade.jpg', 'og-home.jpg'],
-  ['nosotros-facade.jpg', 'og-nosotros.jpg'],
-]) {
-  const info = await sharp(`${SRC}/${source}`)
-    .resize(1200, 630, { fit: 'cover', position: 'attention' })
-    .jpeg({ quality: 72, progressive: true, mozjpeg: true })
-    .toFile(`${OUT}/${target}`);
-  console.log(target, info.width, info.height, `${(info.size / 1024).toFixed(0)} KB`);
-}
+// Open Graph (og-*.jpg/png): ya no se generan aquí; llevan el logo y salen de
+// `npm run og:generate` (scripts/og/generate-og.mjs).
 
 // /nosotros: tres anchos cuadrados (la imagen se muestra en un cuadrado).
 for (const width of [480, 800, 1200]) {
