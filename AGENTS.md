@@ -28,6 +28,7 @@
 ## Reglas de Arquitectura
 
 - **Stack**: Astro 7 + Sanity.io + Tailwind CSS + TypeScript.
+- **Producción** (desde 17/12/2026): `arenait.co`, Worker `arenait`, rama `main`, dataset `production`. Pruebas: `dev.arenait.co`, Worker `arenait-dev`, rama `desarrollo`, dataset `development`.
 - **Hosting** (desde 13/11/2026): Cloudflare Workers (`@astrojs/cloudflare`, config en `wrangler.jsonc`). Cabeceras/CSP en `public/_headers` y redirecciones en `public/_redirects` — ya no existe `vercel.json`. Vercel Hobby no permite uso comercial.
 - **Sanity**: Project ID `xbayv7k2`, Dataset `production`. Todo el texto de las páginas (ajustes, inicio, servicios, proyectos, nosotros), los 13 servicios y los proyectos son contenido editable en Sanity, con el código como respaldo (`src/lib/content/`, lectura en `src/lib/content.ts`). Las opciones del formulario de contacto viven en `src/lib/leadOptions.ts` (el `value` de cada servicio es su slug).
 - **Enfoque real**: desarrollo de software a la medida, con acompañamiento desde el diseño hasta el mantenimiento en producción. Sin certificaciones (ISO 27001/TOGAF/ISO 25010), SLAs ni ahorros de TCO publicados — no existen o no están verificados. Todo dato de este tipo debe venir confirmado por el cliente antes de publicarse; mientras tanto, se marca `[PENDIENTE]` (renderizado vía el componente `PendingContentTag`, nunca como texto crudo entre corchetes).
