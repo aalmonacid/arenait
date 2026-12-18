@@ -2,6 +2,8 @@
 
 > **Plan maestro de salida (15/12/2026):** la lista completa de decisiones, fases, runbook del Día D, reversión, analítica y entrega está en [`PLAN-SALIDA-PRODUCCION.md`](./PLAN-SALIDA-PRODUCCION.md). Este documento queda como estado técnico.
 >
+> **Actualización 17/12/2026:** el sitio está en producción en `arenait.co` (etiqueta `v1.1.0` sobre `main`). Este archivo conserva el estado del 24/11/2026 como historial; el estado vigente, los pendientes y la bitácora están en `PLAN-SALIDA-PRODUCCION.md`.
+>
 > Actualizado el 24/11/2026. Resume qué se hizo en el código, qué falta y **quién** debe hacerlo. No contiene secretos: los valores (tokens, URLs de webhook) se cargan directamente en Cloudflare/Sanity, nunca en el repo.
 >
 > **Avance estimado hacia producción: ≈ 80 %** (estimación con los pesos por frente del documento de control; no es una medida exacta; el 22/11/2026 el mismo cálculo daba ≈ 71 % y la mañana del 24/11/2026 ≈ 79 %). Lo técnico está en ≈ 95 % y lo no técnico, que depende del cliente, en ≈ 54 %. Lo que depende de Antonio y de Claude está cerca del 95 %: código, pruebas (141 unitarias y 23 e2e), CI, contenido cargado en Sanity, secretos, WAF, webhook, SPF/DMARC y prueba de correo en `dev.arenait.co`. Lo que falta depende del cliente y de lo legal: aprobación del contenido, del portafolio y de la política, autorizaciones de casos, destino de los leads y el corte de dominio. **El 24/11/2026 se envió la nota de revisión al cliente.**
