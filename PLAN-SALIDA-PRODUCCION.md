@@ -313,6 +313,8 @@ Registrar hora de inicio y de cada paso en la bitácora (sección 15).
 | 17/12/2026 | Política v1.3 publicada en Sanity `production`; `main` actualizado; variables de compilación cargadas | Hecho | Antonio y Claude |
 | 17/12/2026 | Dominio `arenait.co` asociado al Worker `arenait`; redirección `www`; SSL Full (strict) | Hecho; `verify-live --prod` 87 ✔, 0 ✘ tras añadir `no-transform` al HTML | Antonio y Claude |
 | 17/12/2026 | Prueba real del formulario | Primer intento 401 (token); tras reemplazarlo, guardó el lead y envió el acuse | Antonio |
+| 17/12/2026 | Decisión sobre `no-transform` en el HTML | Antonio decide mantenerlo: consola limpia y CSP estricta a cambio de que el HTML no se comprima (33,8 KB frente a unos 7 KB con Brotli). Reevaluar en D+7 | Antonio |
+| 17/12/2026 | Etiqueta `v1.1.0` sobre `main` (`7bd234f`) | Creada y subida | Claude |
 | | | | |
 
 ## 16. Control de cobertura («que no se escape nada»)
